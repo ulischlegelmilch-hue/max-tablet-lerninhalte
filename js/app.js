@@ -152,6 +152,9 @@ const App = (function () {
   // 3D-Drucker (21.11.2026): Bambu Handy als Zusatz-App. Die Tablet-App ab 2.13 installiert sie selbst und gibt sie für den
   // Kiosk frei (ZusatzApps.kt); ältere App-Versionen und die Browser-Vorschau kennen zusatzStatus nicht → keine Kachel.
   const DRUCKER_PAKET = 'bbl.intl.bambulab.com';
+  // 21.11.2026 aus: Bambu Handy 3.27.1 beendet sich auf dem Tablet nach 3–5 s selbst. Der Kopierschutz (Virbox, auch schon
+  // in 3.12) lehnt das Entwickler-System ab (LineageOS userdebug/dev-keys). Kachel erst wieder an, wenn es eine Lösung gibt.
+  const DRUCKER_FUER_MAX = false;
   function druckerStatus() {
     try {
       if (typeof AndroidBridge !== 'undefined' && typeof AndroidBridge.zusatzStatus === 'function') return String(AndroidBridge.zusatzStatus(DRUCKER_PAKET));
@@ -237,7 +240,7 @@ const App = (function () {
           ${typeof Testzeit !== 'undefined' ? smItem('testzeit', 'testzeit', 'Testzeit', Testzeit.kachelText(), 'Testzeit.oeffnen()') : ''}
           <div class="home-gruppe-titel">Spielen &amp; mehr</div>
           ${smItem('spiele', 'spielen', 'Spiele', 'Schach, Schiffe, Mau-Mau', 'App.renderSpieleMenu()')}
-          ${druckerStatus() !== null ? smItem('drucker', 'drucker', '3D-Drucker', druckerText(druckerStatus()), 'App.oeffneDrucker()') : ''}
+          ${DRUCKER_FUER_MAX && druckerStatus() !== null ? smItem('drucker', 'drucker', '3D-Drucker', druckerText(druckerStatus()), 'App.oeffneDrucker()') : ''}
           ${smItem('chat', 'chat', 'Chat mit Papa', ungelesen ? '🔴 Neue Nachricht!' : 'Nachricht schreiben', 'Chat.starteAnsicht()', ungelesen)}
           ${smItem('belohnung', 'geschenk', 'Belohnungen', `${Storage.getGuthaben()} ⭐ gesammelt`, 'Belohnungen.renderMenu()')}
         </nav>
