@@ -201,6 +201,7 @@ const App = (function () {
       { icon: 'mathe', label: 'Mathe', sub: Mathe.kategorieText(), onclick: 'Mathe.renderMenu()',
         runden: ['mathe_mio', 'mathe_tag', 'mathe_gemischt', 'mathe_malfolgen', 'geometrie_karten', 'geometrie', 'gb_mathe'] },
       { icon: 'deutsch', label: 'Deutsch', sub: 'Rechtschreibung, Fälle, Lesen', onclick: 'Deutsch.renderMenu()', runden: ['deutsch_gemischt', 'gb_deutsch', 'deutsch_tag', 'deutsch_lesen'] },
+      { icon: 'heimat', label: 'Heimat &amp; Sachkunde', sub: 'Der Wald – für deine LK', onclick: 'Heimatkunde.renderMenu()', runden: ['wald_karten'] },
       { icon: 'musik', label: 'Musik', sub: 'Noten &amp; Pausen', onclick: 'Musik.renderMenu()', runden: ['musik_karten', 'musik_zeichnen', 'musik_taktstriche'] },
       { icon: 'sport', label: 'Sport', sub: 'Erwärmung lernen', onclick: "Heimatkunde.starteThemenwahl('sport')", runden: ['sport_karten'] },
       { icon: 'geschichten', label: 'Geschichten', sub: GESCHICHTEN_STATUS_PRAEFIX[offen.status] + offen.titel, onclick: `Geschichten.leseBuch('${offen.id}')`, runden: [] }
@@ -234,6 +235,7 @@ const App = (function () {
           <div class="home-gruppe-titel">Lernen</div>
           ${smItem('mathe', 'mathe', 'Mathe', `${Storage.getFachFortschritt('mathe').geloest} Aufgaben gelöst`, 'Mathe.renderMenu()')}
           ${smItem('deutsch', 'deutsch', 'Deutsch', `${Storage.getFachFortschritt('deutsch').geloest} Aufgaben gelöst`, 'Deutsch.renderMenu()')}
+          ${smItem('heimat', 'heimat', 'Heimat &amp; Sachkunde', 'Der Wald', 'Heimatkunde.renderMenu()')}
           ${smItem('musik', 'musik', 'Musik', 'Noten &amp; Pausen', 'Musik.renderMenu()')}
           ${smItem('sport', 'sport', 'Sport', 'Erwärmung lernen', "Heimatkunde.starteThemenwahl('sport')")}
           ${smItem('geschichten', 'geschichten', 'Geschichten', `${geschichtenFortschritt.fertig} von ${geschichtenFortschritt.gesamt} gelesen`, 'Geschichten.renderMenu()')}

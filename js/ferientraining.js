@@ -28,6 +28,7 @@ const Ferientraining = (function () {
     { id: 'deutsch_lesen', titel: 'Deutsch: Lesen', ziel: () => 8 },
     { id: 'sport_karten', titel: 'Sport-Lernkarten', ziel: () => 6 },
     { id: 'musik_karten', titel: 'Musik-Lernkarten', ziel: () => 6 },
+    { id: 'wald_karten', titel: 'Wald-Lernkarten', ziel: () => 6 },
     { id: 'musik_zeichnen', titel: 'Noten zeichnen', ziel: () => 6 },
     { id: 'musik_taktstriche', titel: 'Taktstriche setzen', ziel: () => 5 }
   ];

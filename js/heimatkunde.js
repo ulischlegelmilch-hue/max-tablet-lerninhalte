@@ -47,13 +47,12 @@ const Heimatkunde = (function () {
   // Storage.getTagesPensumAnzahl).
   function anzahlProQuiz() { return Math.min(Storage.getTagesPensumAnzahl('heimat'), zeichen.length); }
 
-  // 15.11.2026 (Uli: „die Fahrradausbildung kannst du streichen. auch Luther. und die Verkehrszeichen“): Heimat & Sachkunde
-  // ist nicht mehr auf der Startseite verlinkt. Inhalte und Statistiken bleiben im Code, falls ein Thema wiederkommt.
+  // 15.11.2026 (Uli: „die Fahrradausbildung kannst du streichen. auch Luther. und die Verkehrszeichen“): diese Themen
+  // sind nicht mehr verlinkt, Inhalte und Statistiken bleiben im Code (starteVerkehrszeichen, Gruppen rad/luther).
+  // 27.11.2026 (Uli: „Fach ist heimat und sachkunde“): das Fach ist wieder auf der Startseite, darin „Der Wald“ für die LK.
   function renderMenu() {
     App.render(App.subMenuHtml('Heimat & Sachkunde', [
-      { icon: 'verkehrszeichen', titel: 'Verkehrszeichen', onclick: 'Heimatkunde.starteVerkehrszeichen()' },
-      { icon: 'fahrrad', titel: 'Radfahrausbildung', onclick: "Heimatkunde.starteThemenwahl('rad')" },
-      { icon: 'geschichten', titel: 'Martin Luther', onclick: "Heimatkunde.starteThemenwahl('luther')" }
+      { icon: 'heimat', titel: 'Der Wald', onclick: "Heimatkunde.starteThemenwahl('wald')" }
     ]));
   }
 
@@ -337,6 +336,192 @@ const Heimatkunde = (function () {
     { front: 'Erzähle Luthers Geschichte in der richtigen Reihenfolge (8 Bilder).', back: '1. Die Menschen sind <strong>arm</strong> und <strong>hungrig</strong>.<br>2. <strong>1483</strong>: Luther wird in <strong>Eisleben</strong> geboren.<br>3. Er wird <strong>Pfarrer</strong> in <strong>Wittenberg</strong>.<br>4. Die Kirche verkauft <strong>Ablassbriefe</strong>.<br>5. <strong>1517</strong>: die <strong>95 Thesen</strong>.<br>6. Viele <strong>begeistert</strong>, viele <strong>Feinde</strong>.<br>7. <strong>Wartburg</strong>: er übersetzt die <strong>Bibel</strong>.<br>8. <strong>Zwei Kirchen</strong>: evangelisch und katholisch.' }
   ];
 
+  // ===========================================================================
+  // Der Wald (HSK, 27.11.2026): Uli schickte 13 Fotos für Max' neue LK:
+  // - HSK-Buch: „Der Wald als Lebensraum“ (Stockwerke), „Beobachtungen im Wald“ (Rotbuche und Eichhörnchen
+  //   im Jahreslauf), „Den Wald nutzen und bewahren“;
+  // - Arbeitsheft: S. 2/3 (was Bäume brauchen, Kreuze, Föhre), S. 6/7 (Waldtiere, Jägersprache),
+  //   S. 8 (Nahrungsnetz), S. 10/11 (Wälder sind wertvoll, falsches Verhalten);
+  // - Arbeitsblätter „Warum werden die Blätter bunt und fallen ab?“ und „Die Teile des Baumes“.
+  // Antworten aus dem gedruckten Text, NICHT aus Max' Einträgen im Heft. Von mir ergänzt (Uli gesagt):
+  // Nahrungskette Bucheckern → Rötelmaus → Waldkauz, Waldbrand als Grund gegen Feuer, die fünf Dinge,
+  // die ein Baum braucht (Standardantwort zum Schaubild AH S. 2).
+  // Ein Stapel je Buch-/Heftseite (Uli: „nicht so viel auf einmal“). Jede Vorderseite hat eigenen Wortlaut,
+  // weil die Eltern-App Karten über den Text (ohne Bild) wiederfindet.
+  // ===========================================================================
+
+  // Baum-Bild für „Die Teile des Baumes“: Strichzeichnung wie auf dem Arbeitsblatt, der gefragte Teil rot.
+  // Farben wie bei den Geometrie-Karten; der Export in die Eltern-App ersetzt BAUM_FARBE durch currentColor.
+  const BAUM_FARBE = '#E9ECF5', BAUM_AKZENT = '#FF6B6B';
+  const BAUM_KRONE = (function () {
+    // Wolkige Kronen-Linie: Bögen zwischen Punkten auf einer Ellipse (fest, ohne Zufall)
+    const cx = 200, cy = 92, rx = 150, ry = 70, n = 22;
+    const p = [];
+    for (let i = 0; i < n; i++) {
+      const w = (i / n) * 2 * Math.PI;
+      const r = i % 2 ? 1 : 0.94;
+      p.push([Math.round(cx + rx * r * Math.cos(w)), Math.round(cy + ry * r * Math.sin(w))]);
+    }
+    let d = `M${p[0][0]} ${p[0][1]}`;
+    for (let i = 1; i <= n; i++) {
+      const [x, y] = p[i % n];
+      d += ` A13 13 0 0 1 ${x} ${y}`;
+    }
+    return d + ' Z';
+  })();
+  const BAUM_TEILE = {
+    stamm: 'M186 236 C189 206 190 178 191 150 L209 150 C210 178 211 206 214 236',
+    rinde: 'M195 226 q3 -10 0 -20 M204 214 q-3 -10 0 -20 M197 190 q3 -9 0 -18 M205 176 q-3 -8 0 -16',
+    wurzel: 'M188 236 C178 250 162 256 142 264 M193 238 C189 255 185 268 178 284 M207 238 C212 254 220 266 236 276 M212 236 C226 246 246 250 268 256 M162 256 C155 262 150 270 146 278 M236 276 C244 278 250 284 254 290',
+    ast: 'M193 152 C176 130 152 116 124 102 M207 152 C224 128 250 114 280 104 M200 150 C200 124 199 104 197 78',
+    zweig: 'M124 102 C112 96 100 92 88 90 M146 114 C140 100 138 90 138 76 M280 104 C292 98 304 96 316 96 M256 114 C260 100 264 90 268 78 M197 78 C190 68 182 62 170 58 M198 78 C206 68 214 62 228 58',
+    blatt: [[84, 88, -20], [136, 70, -80], [320, 94, 15], [270, 72, -70], [166, 54, -35], [232, 54, 30], [112, 82, -50], [300, 86, 40]],
+    frucht: [[104, 104], [292, 110], [214, 70], [150, 88]]
+  };
+  function baumBild(markiert) {
+    const farbe = t => (t === markiert ? BAUM_AKZENT : BAUM_FARBE);
+    const deck = t => (t === markiert ? 1 : 0.55);
+    const dicke = (t, d) => (t === markiert ? d + 1.5 : d);
+    const linie = (t, d, w) => `<path d="${d}" fill="none" stroke="${farbe(t)}" stroke-opacity="${deck(t)}" stroke-width="${dicke(t, w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const krone = `<path d="${BAUM_KRONE}" fill="${markiert === 'krone' ? BAUM_AKZENT : 'none'}" fill-opacity=".12" stroke="${farbe('krone')}" stroke-opacity="${markiert === 'krone' ? 1 : 0.4}" stroke-width="${markiert === 'krone' ? 3 : 1.6}" ${markiert === 'krone' ? '' : 'stroke-dasharray="4 5"'}/>`;
+    const stamm = `<path d="${BAUM_TEILE.stamm}" fill="${markiert === 'stamm' ? BAUM_AKZENT : 'none'}" fill-opacity=".25" stroke="${farbe('stamm')}" stroke-opacity="${deck('stamm')}" stroke-width="${dicke('stamm', 2.2)}" stroke-linejoin="round"/>`;
+    const blaetter = BAUM_TEILE.blatt.map(([x, y, w]) => `<g transform="translate(${x} ${y}) rotate(${w})"><path d="M-11 0 Q0 -7 11 0 Q0 7 -11 0 Z M-11 0 L11 0" fill="${markiert === 'blatt' ? BAUM_AKZENT : 'none'}" fill-opacity=".3" stroke="${farbe('blatt')}" stroke-opacity="${deck('blatt')}" stroke-width="${dicke('blatt', 1.6)}" stroke-linejoin="round"/></g>`).join('');
+    const fruechte = BAUM_TEILE.frucht.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${markiert === 'frucht' ? 6.5 : 5}" fill="${markiert === 'frucht' ? BAUM_AKZENT : 'none'}" fill-opacity=".45" stroke="${farbe('frucht')}" stroke-opacity="${deck('frucht')}" stroke-width="${dicke('frucht', 1.6)}"/>`).join('');
+    const boden = `<path d="M40 236 L360 236" stroke="${BAUM_FARBE}" stroke-opacity=".35" stroke-width="1.4"/><path d="M60 244 L84 244 M300 248 L330 248 M110 254 L126 254" stroke="${BAUM_FARBE}" stroke-opacity=".2" stroke-width="1.2"/>`;
+    // Höhe fest 190 px: Frage + Bild + „Tippen zum Umdrehen“ müssen in die 340 px hohe Karte passen
+    return `<svg viewBox="44 14 312 282" style="height:190px;width:auto;max-width:100%;display:block;margin:8px auto 0;" xmlns="http://www.w3.org/2000/svg">` +
+      krone + boden + linie('wurzel', BAUM_TEILE.wurzel, 2) + stamm + linie('rinde', BAUM_TEILE.rinde, 1.4) +
+      linie('ast', BAUM_TEILE.ast, 3.2) + linie('zweig', BAUM_TEILE.zweig, 1.8) + blaetter + fruechte + '</svg>';
+  }
+
+  const LERNKARTEN_WALD_STOCKWERKE = [
+    { front: 'Ein Mischwald hat Stockwerke wie ein Haus. Nenne alle fünf von oben nach unten.', back: '<strong>Baumschicht</strong>, <strong>Strauchschicht</strong>, <strong>Krautschicht</strong>, <strong>Moosschicht</strong>, <strong>Bodenschicht</strong>.' },
+    { front: 'Welches Stockwerk des Waldes ist ganz oben?', back: 'Die <strong>Baumschicht</strong>, zum Beispiel mit <strong>Rotbuche</strong> und <strong>Kiefer</strong>.' },
+    { front: 'Was wächst in der Strauchschicht? Nenne zwei Beispiele.', back: 'Sträucher wie die <strong>Haselnuss</strong> und der <strong>Holunder</strong>.' },
+    { front: 'Was wächst in der Krautschicht? Nenne zwei Beispiele.', back: 'Zum Beispiel <strong>Wurmfarn</strong>, <strong>Wald-Sauerklee</strong> und <strong>Waldmeister</strong>.' },
+    { front: 'Was wächst in der Moosschicht?', back: '<strong>Moose</strong>, zum Beispiel das <strong>Katharinenmoos</strong> und das <strong>Sternmoos</strong>.' },
+    { front: 'Was findest du in der Bodenschicht?', back: 'Die <strong>Wurzeln</strong> und kleine Tiere wie den <strong>Regenwurm</strong> und den <strong>Springschwanz</strong>.' },
+    { front: 'Stimmt das: „Waldmeister ist ein Moos“?', back: '<strong>Nein.</strong> Waldmeister ist eine Pflanze der <strong>Krautschicht</strong>.' },
+    { front: 'Wie viele Baumarten gibt es in deutschen Wäldern?', back: '<strong>Über 70</strong> verschiedene Baumarten.' },
+    { front: 'Welche Baumarten sind in deutschen Wäldern am häufigsten? Nenne vier.', back: '<strong>Fichte</strong>, <strong>Buche</strong>, <strong>Eiche</strong> und <strong>Birke</strong>.' },
+    { front: 'Zu welcher Tiergruppe gehören die meisten Tierarten im Wald?', back: 'Zu den <strong>Insekten</strong>.' }
+  ];
+
+  const LERNKARTEN_WALD_BAUMTEILE = [
+    { front: 'Rot umrandet sind alle Äste, Zweige und Blätter zusammen. Wie heißt dieser Teil des Baumes?' + baumBild('krone'), back: 'Die <strong>Krone</strong>.' },
+    { front: 'Wie heißt der dicke, rot markierte Teil, der den Baum trägt?' + baumBild('stamm'), back: 'Der <strong>Stamm</strong>.' },
+    { front: 'Rot markiert, unter der Erde: Wie heißt dieser Teil des Baumes?' + baumBild('wurzel'), back: 'Die <strong>Wurzeln</strong>. Sie halten den Baum im Boden fest und holen <strong>Wasser</strong> und <strong>Nährstoffe</strong>.' },
+    { front: 'Wie heißen die dicken, rot markierten Arme, die aus dem Stamm wachsen?' + baumBild('ast'), back: 'Die <strong>Äste</strong> (ein <strong>Ast</strong>).' },
+    { front: 'Wie heißen die dünnen, rot markierten Teile an den Ästen?' + baumBild('zweig'), back: 'Die <strong>Zweige</strong> (ein <strong>Zweig</strong>).' },
+    { front: 'Wie heißen die rot markierten Teile an den Zweigen, die im Herbst bunt werden?' + baumBild('blatt'), back: 'Die <strong>Blätter</strong> (ein <strong>Blatt</strong>).' },
+    { front: 'Wie heißen die runden, rot markierten Teile am Baum? Einige kannst du essen.' + baumBild('frucht'), back: 'Die <strong>Früchte</strong> (eine <strong>Frucht</strong>). An ihnen erkennt man den Baum.' },
+    { front: 'Wie heißt die äußere Schicht am Stamm? Es gibt zwei Wörter dafür.', back: '<strong>Rinde</strong> oder <strong>Borke</strong>.' }
+  ];
+
+  const LERNKARTEN_WALD_SPRICHWOERTER = [
+    { front: 'Welcher Teil des Baumes fehlt? „Der Mutige nimmt kein ___ vor den Mund.“', back: '<strong>Blatt</strong>: „Der Mutige nimmt kein Blatt vor den Mund.“' },
+    { front: 'Welcher Teil des Baumes fehlt? „Säge nicht den ___ ab, auf dem du sitzt!“', back: '<strong>Ast</strong>: „Säge nicht den Ast ab, auf dem du sitzt!“' },
+    { front: 'Welcher Teil des Baumes fehlt? „Man sollte das Übel an der ___ packen.“', back: '<strong>Wurzel</strong>: „Man sollte das Übel an der Wurzel packen.“' },
+    { front: 'Welcher Teil des Baumes fehlt? „Der Apfel fällt nicht weit vom ___.“', back: '<strong>Stamm</strong>: „Der Apfel fällt nicht weit vom Stamm.“' },
+    { front: 'Welcher Teil des Baumes fehlt? „Zwischen Baum und ___ stehen.“', back: '<strong>Borke</strong>: „Zwischen Baum und Borke stehen.“ Borke ist ein anderes Wort für <strong>Rinde</strong>.' },
+    { front: 'Welcher Teil des Baumes fehlt? „An der ___ erkennt man den Baum.“', back: '<strong>Frucht</strong>: „An der Frucht erkennt man den Baum.“' },
+    { front: 'Welcher Teil des Baumes fehlt? „Der König bricht sich nicht gerne einen Zacken aus der ___.“', back: '<strong>Krone</strong>: „Der König bricht sich nicht gerne einen Zacken aus der Krone.“' },
+    { front: 'Welcher Teil des Baumes fehlt? „Er schnitzte ihren Namen in die ___.“', back: '<strong>Rinde</strong>: „Er schnitzte ihren Namen in die Rinde.“' },
+    { front: 'Welcher Teil des Baumes fehlt? „Der Faule kommt auf keinen grünen ___.“', back: '<strong>Zweig</strong>: „Der Faule kommt auf keinen grünen Zweig.“' }
+  ];
+
+  const LERNKARTEN_WALD_HERBST = [
+    { front: 'Wovor müssen sich die Bäume im Herbst schützen?', back: 'Vor dem ersten <strong>Nachtfrost</strong>. Er <strong>zerstört die Blätter</strong>.' },
+    { front: 'Wie heißt die grüne Blattfarbe?', back: '<strong>Chlorophyll</strong>.' },
+    { front: 'Welcher Mineralstoff steckt zum Beispiel im Chlorophyll?', back: '<strong>Magnesium</strong>. Das braucht auch dein Körper zum Leben.' },
+    { front: 'Warum holt der Baum im Herbst die wichtigen Stoffe aus den Blättern zurück?', back: 'Er braucht sie, um im <strong>nächsten Jahr neue Blätter</strong> bilden zu können.' },
+    { front: 'Wo lagert der Baum diese Stoffe im Winter?', back: 'Im <strong>Stamm</strong> und in den <strong>Ästen</strong>, geschützt vor Kälte, bis der Frühling kommt.' },
+    { front: 'Warum werden die Blätter im Herbst gelb und braun?', back: 'Gelbe und braune Farbstoffe sind schon im Blatt. Das Grün <strong>überdeckt</strong> sie. Wenn das <strong>Chlorophyll das Blatt verlässt</strong>, werden sie sichtbar.' },
+    { front: 'Wozu brauchen manche Bäume die rote Blattfarbe?', back: 'Als <strong>Sonnenschutz</strong>: Ohne Chlorophyll sind die Blätter empfindlich gegen die Sonne. Die rote Farbe bildet der Baum <strong>neu</strong>.' },
+    { front: 'Warum fällt das Blatt im Herbst ab?', back: 'Zwischen Ast und Blatt bildet sich eine dünne Schicht aus <strong>Kork</strong>. Das Blatt bekommt kein Wasser und keine Nährstoffe mehr. Es <strong>„verhungert“</strong> und fällt ab.' }
+  ];
+
+  const LERNKARTEN_WALD_ROTBUCHE = [
+    { front: 'Ist die Rotbuche ein Laubbaum oder ein Nadelbaum?', back: 'Ein <strong>Laubbaum</strong>. Er wächst sehr häufig in den Wäldern <strong>Thüringens</strong>.' },
+    { front: 'Was braucht jeder Baum zum Leben? Nenne fünf Dinge.', back: '<strong>Licht</strong>, <strong>Wärme</strong>, <strong>Luft</strong>, <strong>Wasser</strong> und <strong>Nährstoffe</strong>.' },
+    { front: 'Was sind Bucheckern?', back: 'Die <strong>Samen</strong> der Rotbuche. Sie sind <strong>ölhaltig</strong> und stecken in stachligen Früchten.' },
+    { front: 'Was macht die Rotbuche im Herbst?', back: 'Sie <strong>speichert Nährstoffe</strong> in Rinde, Holz und Wurzeln. Die Blätter werden <strong>gelbrot</strong> und fallen ab. Die <strong>Bucheckern</strong> sind reif.' },
+    { front: 'Was macht die Rotbuche im Winter?', back: 'Sie hält <strong>Winterruhe</strong> und braucht nur wenige Nährstoffe.' },
+    { front: 'Warum ist die Rotbuche im Winter vor Frost geschützt?', back: 'Weil die <strong>Blätter fehlen</strong>, braucht sie <strong>kaum Wasser</strong>.' },
+    { front: 'Was passiert mit der Rotbuche im Frühling?', back: 'Aus den rotbraunen <strong>Knospen</strong> wachsen junge Triebe mit Blüten und Blättern (<strong>Austreiben</strong>). Dafür verbraucht sie die <strong>gespeicherten Nährstoffe</strong> und nimmt wieder Wasser auf.' },
+    { front: 'Wie geht es der Rotbuche im Sommer?', back: 'Sie steht in <strong>voller Blätterpracht</strong>, die Früchte reifen, sie wächst in die Höhe und Breite. Sie ist <strong>Lebensraum</strong> für viele Tiere.' }
+  ];
+
+  const LERNKARTEN_WALD_EICHHOERNCHEN = [
+    { front: 'Was macht das Eichhörnchen im Herbst mit den Bucheckern?', back: 'Es sammelt Bucheckern und andere Samen als <strong>Vorrat für den Winter</strong> und <strong>versteckt</strong> sie im Boden.' },
+    { front: 'Wie verändert sich das Fell des Eichhörnchens im Herbst?', back: 'Es bekommt ein <strong>dichteres, gräuliches Winterfell</strong>. Die <strong>Ohrenpinsel</strong> beginnen zu wachsen.' },
+    { front: 'Was ist ein Kobel?', back: 'Das <strong>Nest</strong> des Eichhörnchens in einer <strong>Astgabel</strong>, innen weich und warm gepolstert.' },
+    { front: 'Wie verbringt das Eichhörnchen den Winter?', back: 'Es hält <strong>Winterruhe</strong> im Kobel und schläft viel. Mindestens <strong>jeden zweiten Tag</strong> sucht es Nahrung.' },
+    { front: 'Wie heißen männliche und weibliche Eichhörnchen?', back: '<strong>Eichkater</strong> (männlich) und <strong>Eichkätzin</strong> (weiblich).' },
+    { front: 'Wie sehen junge Eichhörnchen nach der Geburt aus?', back: 'Sie sind <strong>nackt</strong>, <strong>taub</strong> und <strong>blind</strong>. Meist sind es <strong>drei bis vier</strong> Junge im Kobel.' },
+    { front: 'Wie lange versorgt die Eichkätzin ihre Jungen?', back: 'Sie säugt sie <strong>acht Wochen</strong> lang. Nach <strong>drei Monaten</strong> suchen die Jungen ihre Nahrung selbst.' },
+    { front: 'Was macht das Eichhörnchen bei großer Hitze im Sommer?', back: 'Es ruht im <strong>Schatten im Kobel</strong> und lässt oft <strong>„alle Viere“</strong> nach unten baumeln.' },
+    { front: 'Was frisst das Eichhörnchen im Sommer?', back: '<strong>Früchte</strong>, <strong>Samen</strong>, <strong>Pilze</strong>, <strong>Vogeleier</strong>, sogar <strong>Schnecken</strong> und <strong>Insekten</strong>.' }
+  ];
+
+  const LERNKARTEN_WALD_TIERE = [
+    { front: 'Was finden viele Tiere im Wald? Nenne drei Dinge.', back: '<strong>Unterschlupf</strong>, <strong>Wohnung</strong> und <strong>Nahrung</strong>.' },
+    { front: 'Welche Waldtiere ernähren sich hauptsächlich von Pflanzen? Nenne drei.', back: '<strong>Reh</strong>, <strong>Wildkaninchen</strong>, <strong>Rötelmaus</strong>, <strong>Buchfink</strong> und viele <strong>Insekten</strong>.' },
+    { front: 'Welche Waldtiere fressen hauptsächlich Fleisch? Nenne drei.', back: '<strong>Rotfuchs</strong>, <strong>Baummarder</strong>, <strong>Waldkauz</strong>, <strong>Neuntöter</strong>, <strong>Kreuzspinne</strong> und <strong>Erdkröte</strong>.' },
+    { front: 'Ist das Reh ein Pflanzenfresser oder ein Fleischfresser?', back: 'Ein <strong>Pflanzenfresser</strong>.' },
+    { front: 'Ist der Waldkauz ein Pflanzenfresser oder ein Fleischfresser?', back: 'Ein <strong>Fleischfresser</strong>.' },
+    { front: 'Wer frisst wen? Nenne eine Nahrungskette aus dem Wald mit drei Gliedern.', back: 'Zum Beispiel: <strong>Bucheckern</strong> → werden gefressen von der <strong>Rötelmaus</strong> → wird gefressen vom <strong>Waldkauz</strong>.' },
+    { front: 'Was ist ein Nahrungsnetz?', back: 'Im Wald hängen viele Nahrungsketten zusammen: <strong>Pflanzen</strong>, <strong>Pflanzenfresser</strong> und <strong>Fleischfresser</strong>.' },
+    { front: 'Welche dieser Waldtiere können fliegen? Waldeidechse, Buntspecht, Eichhörnchen, Waldkauz, Eichelhäher, Wildschwein, Tagpfauenauge, Reh', back: '<strong>Buntspecht</strong>, <strong>Waldkauz</strong>, <strong>Eichelhäher</strong> und <strong>Tagpfauenauge</strong>.' }
+  ];
+
+  const LERNKARTEN_WALD_SPUREN_BEDEUTUNG = [
+    { front: 'Jägersprache: Was ist eine Fraßspur?', back: 'Ein <strong>Futterrest</strong>: von einem Tier <strong>angefressenes Futter</strong>, zum Beispiel abgenagte Zapfen vom Eichhörnchen.' },
+    { front: 'Jägersprache: Was ist ein Gewölle?', back: 'Von <strong>Vögeln ausgewürgte</strong>, unverdauliche Nahrungsreste, zum Beispiel von einer Schleiereule.' },
+    { front: 'Jägersprache: Was ist die Losung?', back: 'Der <strong>Kot</strong> von Wildtieren.' },
+    { front: 'Jägersprache: Was ist eine Spur?', back: 'Die <strong>Fußabdrücke</strong> aller Wildtiere <strong>mit Haaren</strong> (Säugetiere), zum Beispiel vom Hasen.' },
+    { front: 'Jägersprache: Was ist eine Fährte?', back: '<strong>Paarige Abdrücke der Klauen</strong>, nur von <strong>Hirsch</strong>, <strong>Reh</strong> und <strong>Wildschwein</strong>.' },
+    { front: 'Jägersprache: Was ist ein Geläuf?', back: 'Die <strong>Fußabdrücke von Vögeln</strong>, zum Beispiel einer Amsel.' }
+  ];
+
+  const LERNKARTEN_WALD_SPUREN_WORT = [
+    { front: 'Ein Eichhörnchen hat Zapfen abgenagt. Wie heißen die Reste in der Jägersprache?', back: 'Eine <strong>Fraßspur</strong>.' },
+    { front: 'Füchse markieren damit ihr Revier. Wie heißt ihr Kot in der Jägersprache?', back: '<strong>Losung</strong>.' },
+    { front: 'Eine Amsel ist durch den Schnee gelaufen. Wie heißen ihre Abdrücke?', back: 'Das <strong>Geläuf</strong>.' },
+    { front: 'Ein Rothirsch ist geflüchtet. Wie heißen seine Abdrücke im Boden?', back: 'Die <strong>Fährte</strong>.' },
+    { front: 'Ein Hase ist durch den Schnee gehoppelt. Wie heißen seine Abdrücke?', back: 'Die <strong>Spur</strong>.' },
+    { front: 'Eine Schleiereule hat Haare und Knochen ausgewürgt. Wie heißt das?', back: 'Das <strong>Gewölle</strong>.' }
+  ];
+
+  const LERNKARTEN_WALD_NUTZEN = [
+    { front: 'Warum sind Wälder Erholungsorte für Menschen?', back: 'Im Wald ist es <strong>still</strong>. Die Bäume spenden <strong>Schatten</strong> und <strong>verbessern die Luft</strong>.' },
+    { front: 'Welchen Rohstoff liefert der Wald, und was macht man daraus?', back: '<strong>Holz</strong>: Baumaterial für <strong>Fenster, Türen, Möbel</strong> und vieles mehr. Es ist auch der Grundstoff für <strong>Papier</strong> und <strong>Holzkohle</strong>.' },
+    { front: 'Welche Nahrungsmittel liefert der Wald?', back: 'Einige <strong>Pilze</strong> und <strong>Beeren</strong> kann man essen. Das <strong>Fleisch von Wildtieren</strong> ist ein wertvolles Nahrungsmittel.' },
+    { front: 'Wer darf in Thüringen jagen?', back: 'Nur wer eine <strong>Jägerprüfung</strong> gemacht hat und einen <strong>Jagdschein</strong> besitzt.' },
+    { front: 'Wo und wann darf gejagt werden?', back: 'Nur in bestimmten <strong>Jagdbezirken</strong> und zu bestimmten <strong>Zeiten</strong>. Die Jagd ist <strong>gesetzlich geregelt</strong>.' },
+    { front: 'Wozu ist die Jagd gut?', back: 'Sie sorgt für einen <strong>gesunden und gleich bleibenden Wildbestand</strong> und beachtet den <strong>Tierschutz</strong>.' }
+  ];
+
+  const LERNKARTEN_WALD_WERTVOLL = [
+    { front: 'Wälder sind wertvoll. Nenne möglichst viele Gründe (es sind sieben).', back: 'Wälder sind <strong>Erholungsorte</strong>, liefern <strong>Rohstoffe</strong> und <strong>Nahrungsmittel</strong>, sind <strong>Lebensräume</strong>, schützen vor <strong>Lärm</strong>, bieten <strong>Sichtschutz</strong> und tragen zu einem <strong>guten Klima</strong> bei.' },
+    { front: 'Wie schützt der Wald vor Lärm?', back: 'Wälder <strong>fangen Schall auf</strong>. Schon ein <strong>100 Meter</strong> breiter Streifen Wald dämmt Lärm so gut wie eine <strong>Lärmschutzwand</strong>.' },
+    { front: 'Wie viele Tier- und Pflanzenarten gibt es in unseren Wäldern?', back: 'Mehr als <strong>7000 Tierarten</strong> und etwa <strong>1200 Pflanzenarten</strong>, dazu viele Pilzarten.' },
+    { front: 'Wie verhindern Wälder, dass fruchtbarer Boden verloren geht?', back: 'Die <strong>Wurzeln</strong> der Bäume verhindern, dass der Boden durch Wasser <strong>weggespült</strong> wird.' },
+    { front: 'Warum ist der Wald ein Regenfänger und Wasserspeicher?', back: '<strong>Moose</strong> und andere Pflanzen <strong>saugen das Regenwasser auf</strong>. Es sickert langsam in den Boden und bildet wertvolles <strong>Grundwasser</strong>.' },
+    { front: 'Wie nennt man die Kiefer noch?', back: '<strong>Föhre</strong>.' }
+  ];
+
+  const LERNKARTEN_WALD_REGELN = [
+    { front: 'Warum soll man im Wald keine laute Musik machen?', back: 'Lärm <strong>stört die Tiere</strong> und die anderen Waldbesucher. Man hört die Waldgeräusche und das Vogelgezwitscher nicht mehr.' },
+    { front: 'Warum soll man im Wald auf den Wegen bleiben?', back: 'Sonst werden <strong>Vogelnester der Bodenbrüter</strong> zerstört und <strong>Pflanzen und Pilze zertreten</strong>.' },
+    { front: 'Warum darf man im Wald keinen Müll liegen lassen?', back: 'Müll verschmutzt den <strong>Waldboden</strong> und das <strong>Grundwasser</strong>. An Glasscherben, Blechbüchsen und Schnüren können sich <strong>Tiere verletzen</strong>.' },
+    { front: 'Warum darf man auf gestapelten Baumstämmen nicht klettern?', back: 'Sie sind <strong>kein Spielplatz</strong>: Unter ihnen <strong>verstecken sich viele Tiere</strong>. Klettern ist dort <strong>verboten</strong>.' },
+    { front: 'Warum soll man im Wald keine Pflanzen ausgraben oder abpflücken?', back: 'Das zerstört die <strong>Vielfalt</strong>. Manche Pflanzen sind <strong>selten</strong> und stehen unter <strong>Naturschutz</strong>.' },
+    { front: 'Warum soll man nicht in Tierbauen oder Ameisenhaufen herumstochern?', back: 'Das <strong>beunruhigt die Tiere</strong>. Ameisen werden gehindert, <strong>schädliche Insekten zu fressen</strong> und <strong>Samen zu verbreiten</strong>.' },
+    { front: 'Darf man im Wald überall grillen und ein Lagerfeuer machen?', back: '<strong>Nein.</strong> Feuer kann einen <strong>Waldbrand</strong> auslösen.' },
+    { front: 'Nenne fünf Regeln für das Verhalten im Wald.', back: 'Zum Beispiel: auf den <strong>Wegen bleiben</strong>, <strong>leise</strong> sein, <strong>keinen Müll</strong> liegen lassen, <strong>keine Pflanzen</strong> ausreißen, <strong>Tiere nicht stören</strong>, <strong>nicht auf Holzstapel</strong> klettern, <strong>kein Feuer</strong> machen.' }
+  ];
+
   // karten ist bei allen Themen eine FUNKTION (nicht das Array direkt) - bei
   // den meisten nur der Einheitlichkeit halber (liefern schlicht das feste
   // Array zurueck), bei rad_falsch aber echt noetig, damit sammleFalscheRad-
@@ -380,6 +565,19 @@ const Heimatkunde = (function () {
     luther_thesen: { gruppe: 'luther', titel: 'Die 95 Thesen', icon: 'geschichten', karten: () => LERNKARTEN_LUTHER_THESEN, bewertung: true },
     luther_ideen: { gruppe: 'luther', titel: 'Luthers wichtigste Ideen', icon: 'geschichten', karten: () => LERNKARTEN_LUTHER_IDEEN, bewertung: true },
     luther_folgen: { gruppe: 'luther', titel: 'Was danach geschah', icon: 'geschichten', karten: () => LERNKARTEN_LUTHER_FOLGEN, bewertung: true },
+    // Der Wald (27.11.2026, LK): Reihenfolge wie im Buch/Heft, die Empfehlung nimmt den ersten neuen Stapel
+    wald_stockwerke: { gruppe: 'wald', titel: 'Die Stockwerke des Waldes', icon: 'heimat', karten: () => LERNKARTEN_WALD_STOCKWERKE, bewertung: true },
+    wald_baumteile: { gruppe: 'wald', titel: 'Die Teile des Baumes', icon: 'heimat', karten: () => LERNKARTEN_WALD_BAUMTEILE, bewertung: true },
+    wald_sprichwoerter: { gruppe: 'wald', titel: 'Baum-Sprichwörter', icon: 'heimat', karten: () => LERNKARTEN_WALD_SPRICHWOERTER, bewertung: true },
+    wald_herbst: { gruppe: 'wald', titel: 'Warum werden die Blätter bunt?', icon: 'heimat', karten: () => LERNKARTEN_WALD_HERBST, bewertung: true },
+    wald_rotbuche: { gruppe: 'wald', titel: 'Die Rotbuche im Jahr', icon: 'heimat', karten: () => LERNKARTEN_WALD_ROTBUCHE, bewertung: true },
+    wald_eichhoernchen: { gruppe: 'wald', titel: 'Das Eichhörnchen im Jahr', icon: 'heimat', karten: () => LERNKARTEN_WALD_EICHHOERNCHEN, bewertung: true },
+    wald_tiere: { gruppe: 'wald', titel: 'Wer frisst wen?', icon: 'heimat', karten: () => LERNKARTEN_WALD_TIERE, bewertung: true },
+    wald_spuren: { gruppe: 'wald', titel: 'Jägersprache: Was ist das?', icon: 'heimat', karten: () => LERNKARTEN_WALD_SPUREN_BEDEUTUNG, bewertung: true },
+    wald_spuren_wort: { gruppe: 'wald', titel: 'Jägersprache: Wie heißt das?', icon: 'heimat', karten: () => LERNKARTEN_WALD_SPUREN_WORT, bewertung: true },
+    wald_nutzen: { gruppe: 'wald', titel: 'Den Wald nutzen', icon: 'heimat', karten: () => LERNKARTEN_WALD_NUTZEN, bewertung: true },
+    wald_wertvoll: { gruppe: 'wald', titel: 'Wälder sind wertvoll', icon: 'heimat', karten: () => LERNKARTEN_WALD_WERTVOLL, bewertung: true },
+    wald_regeln: { gruppe: 'wald', titel: 'Richtig verhalten im Wald', icon: 'heimat', karten: () => LERNKARTEN_WALD_REGELN, bewertung: true },
   };
 
   // ---- Gewichteter Kartendeck-Aufbau fuer die bewertung:true-Themen, 1:1
@@ -517,11 +715,13 @@ const Heimatkunde = (function () {
     musik_aufpassen: 'Aufpassen: Verwechsler', musik_tante: 'Tante Ta und die Titis', musik_notenhaus: 'Das Notenhaus', musik_takte: 'Takte zählen' };
   Object.keys(MUSIK_STAPEL).forEach(id => { LERNTHEMEN[id] = { gruppe: 'musik', titel: MUSIK_STAPEL[id], icon: 'musik', karten: () => (typeof Musik !== 'undefined' ? Musik.lernkartenTablet(id) : []), bewertung: true }; });
   /** Lernart für den Hof-Bonus, zu der ein Stapel zählt (siehe ferientraining.js), sonst null. */
-  const RUNDE_FUER_GRUPPE = { geo: 'geometrie_karten', sport: 'sport_karten', musik: 'musik_karten' };
+  const RUNDE_FUER_GRUPPE = { geo: 'geometrie_karten', sport: 'sport_karten', musik: 'musik_karten', wald: 'wald_karten' };
   const tagesPunktFuer = (thema) => (LERNTHEMEN[thema] && RUNDE_FUER_GRUPPE[LERNTHEMEN[thema].gruppe]) || null;
 
   let themenGruppe = 'geo';
   const GRUPPEN_INFO = {
+    // vorrang: Wald-Stapel zuerst in der Empfehlung, solange die LK ansteht - ACHTUNG nach der LK entfernen
+    wald: { titel: 'Heimat &amp; Sachkunde: Der Wald', text: 'Für deine LK in Heimat und Sachkunde. Wähl einen Stapel aus, überleg dir die Antwort und dreh dann um. Danach markierst du selbst, ob du es gewusst hast.', zurueck: 'Heimatkunde.renderMenu()', vorrang: true },
     musik: { titel: 'Musik: Noten &amp; Pausen', text: 'Wähl einen Stapel aus. Überleg dir die Antwort, dreh dann um und markier selbst, ob du es gewusst hast.', zurueck: 'Musik.renderMenu()' },
     geo: { titel: 'Geometrie-Lernkarten', text: 'Wähl einen Stapel aus. Schau dir das Bild genau an, überleg dir die Antwort und dreh dann um. Danach markierst du selbst, ob du es gewusst hast.', zurueck: 'Mathe.renderMenu()' },
     rad: { titel: 'Radfahrausbildung', text: 'Wähl ein Thema aus - nach dem Umdrehen markierst du selbst, ob du es gewusst hast.', zurueck: 'Heimatkunde.renderMenu()' },
@@ -994,7 +1194,7 @@ const Heimatkunde = (function () {
   // ===========================================================================
   const WIEDERHOLEN_NACH_TAGEN = 14;
   // 15.11.2026: Luther und Radfahren gestrichen - zählen nicht mehr im Lernstand und in der Empfehlung
-  const STAPEL_GRUPPEN = ['musik', 'sport', 'geo'];
+  const STAPEL_GRUPPEN = ['wald', 'musik', 'sport', 'geo'];
 
   function stapelStand(id, titel, gruppe, anzahl, stats, zuletzt) {
     let sicher = 0, wackelig = 0, neu = 0;
@@ -1006,7 +1206,7 @@ const Heimatkunde = (function () {
     return { id, titel, gruppe, gesamt: anzahl, sicher, wackelig, neu, status, zuletzt: zuletzt || null };
   }
 
-  /** Alle Lernkarten-Stapel am Tablet mit Stand: Musik, Sport, Geometrie, Grundbegriffe. */
+  /** Alle Lernkarten-Stapel am Tablet mit Stand: Wald, Musik, Sport, Geometrie, Grundbegriffe. */
   function alleStapel() {
     const liste = [];
     STAPEL_GRUPPEN.forEach(g => Object.keys(LERNTHEMEN).filter(k => LERNTHEMEN[k].gruppe === g && k !== 'rad_falsch').forEach(k => {
