@@ -556,7 +556,7 @@ const Heimatkunde = (function () {
     // Thema behandeln (nur starteLernkarten hat unten einen Sonderfall fuer
     // den Deck-Aufbau, weil die Gewichtung sich auf die QUELL-Statistik
     // stuetzen muss, nicht auf eine eigene 'rad_falsch'-Statistik).
-    rad_falsch: { gruppe: 'rad', titel: 'Falsche Karten wiederholen', icon: 'drehen', karten: sammleFalscheRadKarten, bewertung: true },
+    rad_falsch: { gruppe: 'rad', titel: 'Falsche Karten wiederholen', icon: 'drehen', karten: () => sammleFalscheKarten('rad'), bewertung: true, falsch: true },
     sport_ablauf: { gruppe: 'sport', titel: 'Die Reihenfolge', icon: 'tagesaufgabe', karten: () => LERNKARTEN_SPORT_ABLAUF, bewertung: true, geordnet: true },
     sport_uebungen: { gruppe: 'sport', titel: 'Die Übungen erklären', icon: 'sport', karten: () => LERNKARTEN_SPORT_UEBUNGEN, bewertung: true, geordnet: true },
     luther_mittelalter: { gruppe: 'luther', titel: 'Leben im Mittelalter', icon: 'heimat', karten: () => LERNKARTEN_LUTHER_MITTELALTER, bewertung: true },
@@ -665,15 +665,18 @@ const Heimatkunde = (function () {
   // 'sicher', nur zusaetzlich auf stat.falsch>0 eingeschraenkt - eine Karte,
   // die einfach noch nie falsch war, aber erst einmal richtig beantwortet
   // wurde, ist keine "falsche Karte").
-  function sammleFalscheRadKarten() {
+  //
+  // 30.11.2026 (Uli): fuer jede Fachgruppe ein solcher Stapel (<gruppe>_falsch, Kennzeichen falsch:true),
+  // und eine Karte bleibt drin, bis sie FALSCH_RAUS_AB Mal in Folge gewusst wurde ("mehrmals richtig").
+  function sammleFalscheKarten(gruppe) {
     const ergebnis = [];
     Object.keys(LERNTHEMEN).forEach(key => {
       const info = LERNTHEMEN[key];
-      if (info.gruppe !== 'rad' || key === 'rad_falsch') return;
+      if (info.gruppe !== gruppe || info.falsch || !info.bewertung) return;
       const stats = Storage.getLernkartenStats(key);
       info.karten().forEach((karte, i) => {
         const stat = stats[i];
-        if (stat && (stat.falsch || 0) > 0 && (stat.serie || 0) < 2) {
+        if (stat && (stat.falsch || 0) > 0 && !verlaesstFalschStapel(stat)) {
           ergebnis.push({ front: karte.front, back: karte.back, _quellThema: key, _quellIdx: i });
         }
       });
@@ -685,15 +688,12 @@ const Heimatkunde = (function () {
   // dieser Sitzung vorkommt) stuetzt sich auf die STATISTIK DES HERKUNFTS-
   // THEMAS (karte._quellThema/_quellIdx), nicht auf eine eigene 'rad_falsch'-
   // Statistik, die es bewusst nicht gibt (siehe Kommentar oben).
-  function baueFalscheKartenDeck() {
-    const karten = sammleFalscheRadKarten();
-    const indexDeck = [];
-    karten.forEach((karte, i) => {
-      const stat = Storage.getLernkartenStats(karte._quellThema)[karte._quellIdx];
-      const kopien = kopienFuerStat(stat);
-      for (let n = 0; n < kopien; n++) indexDeck.push(i);
-    });
-    return mischeOhneNachbarWiederholung(indexDeck).map(i => Object.assign({ _idx: i }, karten[i]));
+  // 30.11.2026: jede Karte nur EINMAL je Runde (vorher gewichtete Kopien). Sonst koennte eine Karte in
+  // einer einzigen Runde FALSCH_RAUS_AB Mal hintereinander „gewusst“ werden und waere schon wieder raus;
+  // Uli will „mehrmals richtig“. Nicht gewusste Karten kommen trotzdem hinten noch einmal (bewerteLernkarte).
+  function baueFalscheKartenDeck(gruppe) {
+    const karten = sammleFalscheKarten(gruppe);
+    return mischeOhneNachbarWiederholung(karten.map((_, i) => i)).map(i => Object.assign({ _idx: i }, karten[i]));
   }
 
   // Themenwahl VOR den Lernkarten - bewusst eigener Menuepunkt statt alles auf
@@ -714,9 +714,15 @@ const Heimatkunde = (function () {
   const MUSIK_STAPEL = { musik_metrum: 'Metrum, Takt & Rhythmus', musik_aufbau: 'Aufbau einer Note', musik_noten: 'Notenwerte', musik_pausen: 'Pausenwerte',
     musik_aufpassen: 'Aufpassen: Verwechsler', musik_tante: 'Tante Ta und die Titis', musik_notenhaus: 'Das Notenhaus', musik_takte: 'Takte zählen' };
   Object.keys(MUSIK_STAPEL).forEach(id => { LERNTHEMEN[id] = { gruppe: 'musik', titel: MUSIK_STAPEL[id], icon: 'musik', karten: () => (typeof Musik !== 'undefined' ? Musik.lernkartenTablet(id) : []), bewertung: true }; });
+  // „Falsche Karten“ für jede Fachgruppe (30.11.2026, wie rad_falsch): nur die Karten, die Max noch nicht sicher kann.
+  ['wald', 'musik', 'geo', 'sport', 'luther'].forEach(g => {
+    LERNTHEMEN[g + '_falsch'] = { gruppe: g, titel: 'Falsche Karten wiederholen', icon: 'drehen', karten: () => sammleFalscheKarten(g), bewertung: true, falsch: true };
+  });
+  const istFalschStapel = thema => !!(LERNTHEMEN[thema] && LERNTHEMEN[thema].falsch);
   /** Lernart für den Hof-Bonus, zu der ein Stapel zählt (siehe ferientraining.js), sonst null. */
   const RUNDE_FUER_GRUPPE = { geo: 'geometrie_karten', sport: 'sport_karten', musik: 'musik_karten', wald: 'wald_karten' };
-  const tagesPunktFuer = (thema) => (LERNTHEMEN[thema] && RUNDE_FUER_GRUPPE[LERNTHEMEN[thema].gruppe]) || null;
+  // Falsch-Stapel zaehlen nicht fuer den Tagespunkt: sonst waere die Tagesrunde mit wenigen Karten erledigt.
+  const tagesPunktFuer = (thema) => (LERNTHEMEN[thema] && !LERNTHEMEN[thema].falsch && RUNDE_FUER_GRUPPE[LERNTHEMEN[thema].gruppe]) || null;
 
   let themenGruppe = 'geo';
   const GRUPPEN_INFO = {
@@ -740,9 +746,17 @@ const Heimatkunde = (function () {
       liste.forEach(s => { staende[s.id] = s; });
       stern = empfohlenInGruppe(themenGruppe, liste);
     } catch (e) { staende = {}; }
-    const karten = Object.keys(LERNTHEMEN).filter(key => LERNTHEMEN[key].gruppe === themenGruppe).map(key => {
+    // „Falsche Karten“ zuerst und nur, wenn es welche gibt (30.11.2026), mit ihrer Anzahl.
+    const themen = Object.keys(LERNTHEMEN).filter(key => LERNTHEMEN[key].gruppe === themenGruppe);
+    const falschZahl = {};
+    themen.filter(key => LERNTHEMEN[key].falsch).forEach(key => { falschZahl[key] = sammleFalscheKarten(themenGruppe).length; });
+    const reihenfolge = themen.filter(key => LERNTHEMEN[key].falsch && falschZahl[key] > 0).concat(themen.filter(key => !LERNTHEMEN[key].falsch));
+    const karten = reihenfolge.map(key => {
       const t = LERNTHEMEN[key];
-      return `<div class="sub-card${key === stern ? ' sub-empfohlen' : ''}" onclick="Heimatkunde.starteLernkarten('${key}')"><span class="sub-icon">${Icons.svg(t.icon)}</span><span class="sub-label">${t.titel}${standZeile(staende[key], key === stern)}</span></div>`;
+      const zeile = t.falsch
+        ? `<span class="sub-stand sub-stand-uebt">${falschZahl[key]} ${falschZahl[key] === 1 ? 'Karte sitzt' : 'Karten sitzen'} noch nicht</span>`
+        : standZeile(staende[key], key === stern);
+      return `<div class="sub-card${key === stern ? ' sub-empfohlen' : ''}" onclick="Heimatkunde.starteLernkarten('${key}')"><span class="sub-icon">${Icons.svg(t.icon)}</span><span class="sub-label">${t.titel}${zeile}</span></div>`;
     }).join('');
     App.render(`
       <div class="back-row"><span class="back-btn" onclick="${gi.zurueck}">${Icons.svg('zurueck')} Zurück</span></div>
@@ -788,9 +802,19 @@ const Heimatkunde = (function () {
   // (_quellThema/_quellIdx, wie bei rad_falsch). ----
   const START_STAPEL = 4;
   const TAGESKARTEN_THEMA = 'rad_tag';
+  /** So oft kommt eine nicht gewusste Karte in derselben Runde hinten noch einmal (30.11.2026). */
+  const WIEDERHOLUNGEN_JE_KARTE = 2;
+  /** So oft in Folge gewusst, bis eine Karte den Stapel „Falsche Karten“ verlässt (30.11.2026, Uli: „mehrmals richtig“). */
+  const FALSCH_RAUS_AB = 3;
+  /** Raus aus „Falsche Karten“: FALSCH_RAUS_AB Mal in Folge gewusst UND nicht alles am selben Tag (30.11.2026, Uli:
+   *  mindestens zwei Tage - am selben Nachmittag weiss Max die Rueckseite noch aus dem Kurzzeitgedaechtnis).
+   *  Ohne serieAb (Serie stammt von vor dieser Regel) zaehlt nur die Anzahl. */
+  function verlaesstFalschStapel(stat) {
+    return (stat.serie || 0) >= FALSCH_RAUS_AB && (!stat.serieAb || stat.serieAb !== stat.serieBis);
+  }
 
   function radThemen() {
-    return Object.keys(LERNTHEMEN).filter(k => LERNTHEMEN[k].gruppe === 'rad' && k !== 'rad_falsch');
+    return Object.keys(LERNTHEMEN).filter(k => LERNTHEMEN[k].gruppe === 'rad' && !LERNTHEMEN[k].falsch);
   }
 
   // Karte "kann Max" = beim letzten Mal richtig (serie >= 1)
@@ -919,7 +943,7 @@ const Heimatkunde = (function () {
     return karten.map(k => {
       if (!k || typeof k !== 'object') return k;
       const neu = k._quellThema !== undefined ? quelle(k._quellThema)[k._quellIdx]
-        : (k._idx !== undefined && thema !== 'rad_falsch' ? quelle(thema)[k._idx] : null);
+        : (k._idx !== undefined && !istFalschStapel(thema) ? quelle(thema)[k._idx] : null);
       return neu ? Object.assign({}, k, neu) : k;
     });
   }
@@ -932,9 +956,9 @@ const Heimatkunde = (function () {
       if (offen && Array.isArray(offen.karten) && offen.index > 0 && offen.index < offen.karten.length) {
         // angefangene Runde: übrige Karten auf die heutige Kopienzahl kürzen (19.11.2026, sonst läuft ein alter langer Stapel weiter)
         let karten = mitAktuellenTexten(offen.karten, thema);
-        if (thema !== 'rad_falsch') {
+        if (!istFalschStapel(thema)) {
           const stats = Storage.getLernkartenStats(thema), schonDrin = {};
-          const rest = karten.slice(offen.index).filter(k => typeof k._idx !== 'number' || (schonDrin[k._idx] = (schonDrin[k._idx] || 0) + 1) <= kopienFuerStat(stats[k._idx]));
+          const rest = karten.slice(offen.index).filter(k => k._wiederholung || typeof k._idx !== 'number' || (schonDrin[k._idx] = (schonDrin[k._idx] || 0) + 1) <= kopienFuerStat(stats[k._idx]));
           if (rest.length) karten = karten.slice(0, offen.index).concat(rest);
         }
         lkSession = {
@@ -942,7 +966,7 @@ const Heimatkunde = (function () {
           richtig: offen.richtig || 0, sterne: offen.sterne || 0, verlauf: offen.verlauf || []
         };
       } else {
-        const karten = thema === 'rad_falsch' ? baueFalscheKartenDeck() : baueBewertetesKartendeck(thema, info.karten());
+        const karten = info.falsch ? baueFalscheKartenDeck(info.gruppe) : baueBewertetesKartendeck(thema, info.karten());
         if (karten.length === 0) {
           renderKeineFalschenKarten();
           return;
@@ -1051,6 +1075,12 @@ const Heimatkunde = (function () {
     // Karten spaeter nochmal), wie bei den Quiz-Aufgaben (wiederholeFalsche).
     if (!korrekt && lkSession.thema === TAGESKARTEN_THEMA) {
       lkSession.karten.splice(Math.min(lkSession.karten.length, lkSession.index + 4), 0, Object.assign({}, karte, { _wiederholung: true }));
+    } else if (!korrekt && (karte._wiederholt || 0) < WIEDERHOLUNGEN_JE_KARTE) {
+      // Alle anderen Stapel (30.11.2026, Uli: "die falschen ... noch mal hinten anhaengen"): eine nicht
+      // gewusste Karte kommt am Ende des Stapels noch einmal - je Karte hoechstens WIEDERHOLUNGEN_JE_KARTE
+      // Mal pro Runde, damit eine schwere Karte nicht endlos kreist. _wiederholung: kein zweiter
+      // Ferientraining-Punkt und beim Fortsetzen nicht wegkuerzen (starteLernkarten).
+      lkSession.karten.push(Object.assign({}, karte, { _wiederholung: true, _wiederholt: (karte._wiederholt || 0) + 1 }));
     }
     lkSession.index++;
     const aktivitaet = aktivitaetFuerThema(lkSession.thema);
@@ -1209,7 +1239,7 @@ const Heimatkunde = (function () {
   /** Alle Lernkarten-Stapel am Tablet mit Stand: Wald, Musik, Sport, Geometrie, Grundbegriffe. */
   function alleStapel() {
     const liste = [];
-    STAPEL_GRUPPEN.forEach(g => Object.keys(LERNTHEMEN).filter(k => LERNTHEMEN[k].gruppe === g && k !== 'rad_falsch').forEach(k => {
+    STAPEL_GRUPPEN.forEach(g => Object.keys(LERNTHEMEN).filter(k => LERNTHEMEN[k].gruppe === g && !LERNTHEMEN[k].falsch).forEach(k => {
       liste.push(stapelStand(k, LERNTHEMEN[k].titel, g, LERNTHEMEN[k].karten().length, Storage.getLernkartenStats(k), Storage.getLernkartenZuletzt(k)));
     }));
     if (typeof Grundbegriffe !== 'undefined' && Grundbegriffe.DECKS) {
@@ -1255,13 +1285,17 @@ const Heimatkunde = (function () {
   /** Fuer Papas Eltern-App (FernSync.meldeLernsetErledigt -> /api/lernset-erledigt): Stand je Stapel + Empfehlung. */
   function lernstandBericht() {
     const liste = alleStapel();
-    return { datum: Storage.getHeutigesDatum(), stapel: liste, empfehlung: empfehlung(liste) };
+    // Karten, die noch nicht sicher sitzen, je Stapel als Kartennummern (30.11.2026): daraus baut die
+    // Eltern-App ihren Stapel „Falsche Karten“. Die Nummern passen zu lernkarten.json (tools/export_lernkarten.js).
+    const falsch = {};
+    STAPEL_GRUPPEN.forEach(g => sammleFalscheKarten(g).forEach(k => { (falsch[k._quellThema] = falsch[k._quellThema] || []).push(k._quellIdx); }));
+    return { datum: Storage.getHeutigesDatum(), stapel: liste, empfehlung: empfehlung(liste), falsch };
   }
 
   /** Alle Lernthemen einer Gruppe mit ihren Karten (ohne das Sammelthema rad_falsch) - fuer den Export in die
    *  Eltern-App (tools/export_lernkarten.js) und die Lernrunde der Hof-Farm. */
   function lernthemenFuerExport(gruppe) {
-    return Object.keys(LERNTHEMEN).filter(k => LERNTHEMEN[k].gruppe === gruppe && k !== 'rad_falsch')
+    return Object.keys(LERNTHEMEN).filter(k => LERNTHEMEN[k].gruppe === gruppe && !LERNTHEMEN[k].falsch)
       .map(k => ({ id: k, titel: LERNTHEMEN[k].titel, geordnet: !!LERNTHEMEN[k].geordnet, karten: LERNTHEMEN[k].karten().map(c => ({ front: c.front, back: c.back })) }));
   }
 

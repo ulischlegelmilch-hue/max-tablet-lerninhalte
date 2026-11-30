@@ -644,10 +644,17 @@ const Storage = (function () {
     const stats = getLernkartenStats(thema);
     const stat = stats[kartenIndex] || { falsch: 0, serie: 0 };
     if (korrekt) {
+      // serieAb/serieBis (30.11.2026): erster und letzter Tag der aktuellen Richtig-Serie. Der Stapel „Falsche
+      // Karten“ gibt eine Karte erst frei, wenn die Serie ueber mindestens zwei Tage geht (heimatkunde.js).
+      const heute = heutigesDatum();
+      if (!stat.serie || !stat.serieAb) stat.serieAb = heute;
       stat.serie = (stat.serie || 0) + 1;
+      stat.serieBis = heute;
     } else {
       stat.falsch = (stat.falsch || 0) + 1;
       stat.serie = 0;
+      delete stat.serieAb;
+      delete stat.serieBis;
     }
     stats[kartenIndex] = stat;
     // Wann zuletzt geuebt (08.11.2026, fuer den Lernstand je Stapel in Papas Eltern-App: "mal wieder wiederholen")
