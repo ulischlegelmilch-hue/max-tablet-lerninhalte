@@ -15,6 +15,9 @@
 const Ferientraining = (function () {
   const PLAN = [
     // ziel = Rundengröße beim ersten Start am Tag (App.starteFerienQuiz holt nur den heute noch fehlenden Rest)
+    // 22.12.2026: tägliche Pflicht-Aufgabe (siehe PFLICHT unten), Rundengröße = Mathe-Tagespensum (Standard 10)
+    { id: 'mathe_minus', titel: 'Mathe: Aufgaben für heute', ziel: () => Storage.getTagesPensumAnzahl('mathe') },
+    { id: 'mathe_zettel', titel: 'Mathe: Schriftlich rechnen', ziel: () => 10 },
     { id: 'mathe_mio', titel: 'Mathe: Zahlen bis 1 000 000', ziel: () => 10 },
     { id: 'mathe_tag', titel: 'Mathe: Zahlen bis 10 000', ziel: () => 10 },
     { id: 'mathe_gemischt', titel: 'Mathe: Übungen', ziel: () => 10 },
@@ -22,6 +25,10 @@ const Ferientraining = (function () {
     { id: 'geometrie_karten', titel: 'Geometrie-Lernkarten', ziel: () => 6 },
     { id: 'geometrie', titel: 'Geometrie-Aufgaben', ziel: () => 10 },
     { id: 'gb_mathe', titel: 'Mathe-Grundbegriffe', ziel: () => 10 },
+    // 22.12.2026: Tagesplan Deutsch (siehe PFLICHT unten)
+    { id: 'deutsch_pflicht', titel: 'Deutsch: Aufgaben für heute', ziel: () => Storage.getTagesPensumAnzahl('deutsch') },
+    { id: 'deutsch_wortarten', titel: 'Wortarten-Karten', ziel: () => 10 },
+    { id: 'deutsch_abschreiben', titel: 'Abschreiben', ziel: () => Abschreiben.anzahlAbschnitte() },
     { id: 'deutsch_gemischt', titel: 'Deutsch-Aufgaben', ziel: () => 10 },
     { id: 'gb_deutsch', titel: 'Deutsch-Grundbegriffe', ziel: () => 10 },
     { id: 'deutsch_tag', titel: 'Deutsch: Fälle & Regeln', ziel: () => 10 },
@@ -76,5 +83,47 @@ const Ferientraining = (function () {
   /** Heute schon fertig? (für den Haken auf den Kategorie-Karten der Startseite) */
   function heuteFertig(ids) { return ids.some(id => finde(id) && Storage.getFerienErledigt(id)); }
 
-  return { liste, melde, abschluss, restAnzahl, renderListe, rueckkehrButtonHtml, anzahlErledigt, heuteFertig, anzahlPunkte: () => PLAN.length };
+  // Tagesplan auf der Startseite (22.12.2026). Papa: „Das sind neue Matheaufgaben, die soll Max jetzt jeden Tag lernen
+  // müssen. Also mach es ihm zum Task.“ und danach: „finde ein Pensum, das er pro Tag schafft, extra die Abschreibübung …
+  // und extra Mathe … Dann soll er die Malaufgaben durchgehen … Es soll alles auf einem Dashboard auf dem Startbildschirm
+  // angezeigt [werden], also sicher sehen, was er am Tag abarbeiten muss.“
+  // Ein Punkt ist abgehakt, sobald die Runde heute komplett fertig ist (inkl. Wiederholungen), wie die übrigen Lernarten.
+  // Weiterer Punkt: Eintrag hier (id muss in PLAN stehen). blatt = Max schreibt auf Papier. Leere Liste = keine Karte.
+  const PFLICHT = [
+    { id: 'mathe_minus', titel: 'Mathe: Aufgaben', einheit: 'Aufgaben', blatt: true, text: () => 'wie im Buch S. 45–47 und im Arbeitsheft, rechne auf deinem Blatt', start: 'Mathe.starteMinusTraining()' },
+    { id: 'mathe_malfolgen', titel: 'Malfolgen', einheit: 'Karten', text: () => 'das Einmaleins', start: 'Mathe.starteMalfolgenKarten()' },
+    { id: 'deutsch_pflicht', titel: 'Deutsch: Aufgaben', einheit: 'Aufgaben', text: () => 'Rechtschreibung, Zeitformen, Satzglieder', start: 'Deutsch.startePflicht()' },
+    { id: 'deutsch_wortarten', titel: 'Wortarten-Karten', einheit: 'Karten', text: () => 'Substantiv, Verb oder Adjektiv?', start: 'Wortarten.starte()' },
+    { id: 'deutsch_abschreiben', titel: 'Abschreiben', einheit: 'Abschnitte', blatt: true, text: () => '„' + Abschreiben.titelHeute() + '“ auf dein Blatt', start: 'Abschreiben.starte()' }
+  ];
+  function pflichtKarteHtml() {
+    const punkte = PFLICHT.filter(p => finde(p.id));
+    if (!punkte.length) return '';
+    const staende = punkte.map(p => stand(finde(p.id)));
+    const fertig = staende.filter(st => st.fertig).length;
+    const alle = fertig === punkte.length;
+    const zeilen = punkte.map((p, i) => {
+      const st = staende[i], n = Math.min(st.n, st.z);
+      let text = '';
+      try { text = p.text(); } catch (e) { text = ''; }
+      return `
+        <div class="fth-zeile${st.fertig ? ' fth-fertig' : ''}" onclick="${p.start}">
+          <span class="fth-haken">${st.fertig ? '✓' : i + 1}</span>
+          <span class="fth-text"><span class="fth-titel">${p.titel}${p.blatt ? '<span class="pf-blatt">✎ Blatt</span>' : ''}</span><span class="fth-sub">${st.fertig ? 'Geschafft – üben darfst du trotzdem.' : `${st.z} ${p.einheit} · ${text}`}</span></span>
+          <span class="fth-stand">${st.fertig ? 'Fertig' : n ? `${n} / ${st.z}` : 'Los ▶'}</span>
+        </div>`;
+    }).join('');
+    const prozent = Math.round(punkte.reduce((s, p, i) => s + (staende[i].fertig ? 1 : Math.min(staende[i].n, staende[i].z) / staende[i].z), 0) / punkte.length * 100);
+    return `
+      <div class="fth-karte pf-karte${alle ? ' pf-alle' : ''}">
+        <div class="fth-kopf">
+          <span class="fth-kopf-titel">${alle ? 'Tagesplan geschafft – jetzt hast du frei!' : 'Dein Tagesplan für heute'}</span>
+          <span class="fth-kopf-zahl">${fertig}<small> von ${punkte.length} erledigt</small></span>
+        </div>
+        <div class="fth-balken"><div style="width:${prozent}%"></div></div>
+        ${zeilen}
+      </div>`;
+  }
+
+  return { liste, melde, abschluss, restAnzahl, renderListe, rueckkehrButtonHtml, anzahlErledigt, heuteFertig, pflichtKarteHtml, anzahlPunkte: () => PLAN.length };
 })();

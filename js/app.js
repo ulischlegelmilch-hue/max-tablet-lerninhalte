@@ -121,8 +121,12 @@ const App = (function () {
   // Kategorie) - Pflicht-Kachel zeigt deshalb jetzt auf die eine gemeinsame
   // Aufgaben-Funktion, genau wie bei Mathe.
   const TAGESPLAN_FACH_META = {
-    mathe: { icon: 'tagesaufgabe', titel: 'Gemischte Aufgaben üben', fachName: 'Mathe', onclick: 'Mathe.starteTagesaufgabe()' },
-    deutsch: { icon: 'tagesaufgabe', titel: 'Gemischte Aufgaben üben', fachName: 'Deutsch', onclick: 'Deutsch.starteDeutschUeben()' },
+    // 12.12.2026 (Papa: Max soll schriftlich addieren/subtrahieren üben): Tagesplan startet die Zettel-Runde,
+    // vorher 'Gemischte Aufgaben üben' / Mathe.starteTagesaufgabe()
+    // 22.12.2026: tägliche Pflicht „Schriftlich subtrahieren“ (vorher Zettel-Runde)
+    mathe: { icon: 'tagesaufgabe', titel: 'Mathe: Aufgaben für heute', fachName: 'Mathe', onclick: 'Mathe.starteMinusTraining()' },
+    // 22.12.2026: Deutsch-Pflicht aus Buch S. 48/49 + AH (vorher 'Gemischte Aufgaben üben' / Deutsch.starteDeutschUeben())
+    deutsch: { icon: 'tagesaufgabe', titel: 'Deutsch: Aufgaben für heute', fachName: 'Deutsch', onclick: 'Deutsch.startePflicht()' },
     heimat: { icon: 'verkehrszeichen', titel: 'Verkehrszeichen üben', fachName: 'Heimat & Sachkunde', onclick: 'Heimatkunde.starteQuiz()' }
   };
 
@@ -199,8 +203,9 @@ const App = (function () {
     const offen = Geschichten.naechsteOffene();
     const kategorien = [
       { icon: 'mathe', label: 'Mathe', sub: Mathe.kategorieText(), onclick: 'Mathe.renderMenu()',
-        runden: ['mathe_mio', 'mathe_tag', 'mathe_gemischt', 'mathe_malfolgen', 'geometrie_karten', 'geometrie', 'gb_mathe'] },
-      { icon: 'deutsch', label: 'Deutsch', sub: 'Rechtschreibung, Fälle, Lesen', onclick: 'Deutsch.renderMenu()', runden: ['deutsch_gemischt', 'gb_deutsch', 'deutsch_tag', 'deutsch_lesen'] },
+        runden: ['mathe_minus', 'mathe_zettel', 'mathe_mio', 'mathe_tag', 'mathe_gemischt', 'mathe_malfolgen', 'geometrie_karten', 'geometrie', 'gb_mathe'] },
+      { icon: 'deutsch', label: 'Deutsch', sub: 'Aufgaben, Wortarten, Abschreiben', onclick: 'Deutsch.renderMenu()',
+        runden: ['deutsch_pflicht', 'deutsch_wortarten', 'deutsch_abschreiben', 'deutsch_gemischt', 'gb_deutsch', 'deutsch_tag', 'deutsch_lesen'] },
       { icon: 'heimat', label: 'Heimat &amp; Sachkunde', sub: 'Der Wald – für deine LK', onclick: 'Heimatkunde.renderMenu()', runden: ['wald_karten'] },
       { icon: 'musik', label: 'Musik', sub: 'Noten &amp; Pausen', onclick: 'Musik.renderMenu()', runden: ['musik_karten', 'musik_zeichnen', 'musik_taktstriche'] },
       { icon: 'sport', label: 'Sport', sub: 'Erwärmung lernen', onclick: "Heimatkunde.starteThemenwahl('sport')", runden: ['sport_karten'] },
@@ -258,6 +263,8 @@ const App = (function () {
           ${chatHinweisHtml()}
 
           ${FernSync.zusatzaufgabenHtml()}
+
+          ${Ferientraining.pflichtKarteHtml()}
 
           ${lernwahlHtml}
 
@@ -936,6 +943,7 @@ const App = (function () {
     const wrap = document.getElementById('optionen');
     wrap.innerHTML = '';
     if (f.grosseOptionen) wrap.classList.add('optionen-gross');   // z. B. <, >, = beim Vergleichen (20.11.2026)
+    if (f.optionenLang) wrap.classList.add('optionen-lang');      // ganze Sätze als Antwort (Deutsch-Kommas, 22.12.2026)
     f.optionen.forEach((opt, i) => {
       const btn = document.createElement('div');
       btn.className = 'option-btn';
@@ -1021,16 +1029,25 @@ const App = (function () {
   // Zahlen ab vier Stellen in Dreiergruppen mit schmalem Leerzeichen (wie im Schulbuch: 357 269)
   function gruppiert(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }
 
+  // „54,10“, „54,1“ und „54“ → 5410 Cent (Geld-Aufgaben, f.komma)
+  function centAusEingabe(s) {
+    const [e, k = ''] = String(s).split(',');
+    if (k.length > 2) return NaN;
+    return parseInt(e || '0', 10) * 100 + parseInt((k + '00').slice(0, 2), 10);
+  }
+
   function renderKeypad(f) {
     eingabe = '';
     const anzeige = document.getElementById('zahl-anzeige');
     const pad = document.getElementById('keypad');
     pad.innerHTML = '';
     anzeige.textContent = ' ';
-    const tasten = ['1','2','3','4','5','6','7','8','9','⌫','0','OK'];
+    // 22.12.2026: Geld-Aufgaben (f.komma, antwort in Cent) bekommen eine Komma-Taste – sie füllt die sonst leere Zelle
+    // neben der 0, der Ziffernblock wird also nicht höher.
+    const tasten = f.komma ? ['1','2','3','4','5','6','7','8','9',',','0','⌫','OK'] : ['1','2','3','4','5','6','7','8','9','⌫','0','OK'];
     tasten.forEach(t => {
       const btn = document.createElement('div');
-      btn.className = 'key-btn' + (t === 'OK' ? ' ok' : t === '⌫' ? ' del' : '');
+      btn.className = 'key-btn' + (t === 'OK' ? ' ok' : t === '⌫' ? ' del' : t === ',' ? ' komma' : '');
       btn.textContent = t;
       btn.onclick = () => {
         if (t === '⌫') {
@@ -1038,13 +1055,15 @@ const App = (function () {
         } else if (t === 'OK') {
           if (eingabe === '') return;
           document.querySelectorAll('.key-btn').forEach(b => b.onclick = null);
-          const korrekt = parseInt(eingabe, 10) === f.antwort;
-          verarbeiteQuizAntwort(f, korrekt, f.antwort, () => renderKeypad(f), eingabe);
+          const korrekt = f.komma ? centAusEingabe(eingabe) === f.antwort : parseInt(eingabe, 10) === f.antwort;
+          verarbeiteQuizAntwort(f, korrekt, f.antwortText !== undefined ? f.antwortText : f.antwort, () => renderKeypad(f), eingabe);
           return;
-        } else if (eingabe.length < 7) {   // 7 Stellen seit 20.11.2026 (Zahlen bis 1 000 000)
+        } else if (t === ',') {
+          if (!eingabe.includes(',')) eingabe = (eingabe || '0') + ',';
+        } else if (eingabe.includes(',') ? eingabe.split(',')[1].length < 2 : eingabe.length < 7) {   // 7 Stellen seit 20.11.2026 (Zahlen bis 1 000 000)
           eingabe += t;
         }
-        anzeige.textContent = eingabe === '' ? ' ' : gruppiert(eingabe);
+        anzeige.textContent = eingabe === '' ? ' ' : eingabe.includes(',') ? gruppiert(eingabe.split(',')[0]) + ',' + eingabe.split(',')[1] : gruppiert(eingabe);
       };
       pad.appendChild(btn);
     });
@@ -1215,7 +1234,7 @@ const App = (function () {
       // Zeichen) - dann fehlt Papa die Detail-Auswertung komplett.
       frage: (f.verlaufText || klartextFrage(f.frage)).slice(0, 200),
       ergebnis: !korrekt ? 'falsch' : hilfeGenutzt ? 'richtig_hilfe' : faktor < 1 ? 'richtig_2versuch' : 'richtig',
-      richtigeAntwort: f.typ === 'mc' ? f.optionen[f.richtigIndex] : f.antwort,
+      richtigeAntwort: f.typ === 'mc' ? f.optionen[f.richtigIndex] : f.antwortText !== undefined ? f.antwortText : f.antwort,
       falscheAntwort: ersteFalscheAntwort,
       zweiteAntwort: zweiteFalscheAntwort,
       fragewort: f.vorfrage ? (f._vorfrageRichtig ? 'richtig' : 'falsch') : undefined,

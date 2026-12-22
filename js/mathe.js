@@ -38,6 +38,10 @@ const Mathe = (function () {
   // ACHTUNG nach dem Test (23.11.2026): Papa fragen, welche alten Bereiche zurückkommen sollen (Geometrie?).
   const ALTE_AUFGABEN_ZEIGEN = false;
   const TEST_TAG = '2026-11-23';
+  // 22.12.2026 (Papa: neue Matheaufgaben „Schriftlich subtrahieren“ jeden Tag, „ersetze die anderen normalen
+  // Matheaufgaben. Aber nicht … Malaufgaben oder die Begriffe“): „Zahlen bis 1 000 000“ und „Schriftlich rechnen
+  // (mit Zettel)“ vom 12.12. sind nur ausgeblendet, der Code bleibt – true holt sie zurück.
+  const MIO_UND_ZETTEL_ZEIGEN = false;
 
   // „Test am Montag“ / „Test morgen“ / „Test heute“ – relativ statt Datum; nach dem Test nichts
   function testHinweis() {
@@ -47,7 +51,7 @@ const Mathe = (function () {
   }
 
   function kategorieText() {
-    return ALTE_AUFGABEN_ZEIGEN ? 'Aufgaben, Malfolgen, Geometrie' : 'Zahlen bis 1 000 000, Malfolgen';
+    return ALTE_AUFGABEN_ZEIGEN ? 'Aufgaben, Malfolgen, Geometrie' : 'Aufgaben aus dem Buch, Malfolgen, Begriffe';
   }
 
   function renderMenu() {
@@ -59,10 +63,20 @@ const Mathe = (function () {
       { icon: 'geometrie', titel: 'Geometrie-Lernkarten', onclick: "Heimatkunde.starteThemenwahl('geo')" },
       { icon: 'geometrie', titel: 'Geometrie-Aufgaben', onclick: 'Geometrie.starteTraining()' }
     ] : [];
-    App.render(App.subMenuHtml('Mathe', [
+    const mioUndZettel = MIO_UND_ZETTEL_ZEIGEN ? [
+      { icon: 'tagesaufgabe', titel: 'Schriftlich rechnen (mit Zettel)', onclick: 'Mathe.starteZettelTraining()' },
+      { icon: 'lesen', titel: 'So geht’s: schriftlich rechnen', onclick: 'Mathe.zeigeZettelRegeln()' },
       { icon: 'tagesaufgabe', titel: 'Zahlen bis 1 000 000' + testHinweis(), onclick: 'Mathe.starteMioTraining()' },
-      { icon: 'lesen', titel: 'So geht’s: Zahlen bis 1 000 000', onclick: 'Mathe.zeigeMioRegeln()' },
+      { icon: 'lesen', titel: 'So geht’s: Zahlen bis 1 000 000', onclick: 'Mathe.zeigeMioRegeln()' }
+    ] : [];
+    // Grundbegriffe (Karteikarten) stehen sonst nur in den alten Bereichen – sie bleiben für Max im Menü
+    const begriffe = !ALTE_AUFGABEN_ZEIGEN && typeof Grundbegriffe !== 'undefined' ? [Grundbegriffe.menueEintrag('mathe')] : [];
+    App.render(App.subMenuHtml('Mathe', [
+      { icon: 'tagesaufgabe', titel: 'Mathe – deine Aufgaben für heute (wie im Buch S. 45–47)', onclick: 'Mathe.starteMinusTraining()' },
+      { icon: 'lesen', titel: 'So geht’s: schriftlich subtrahieren', onclick: 'Mathe.zeigeMinusRegeln()' },
+      ...mioUndZettel,
       ...alte,
+      ...begriffe,
       { icon: 'malfolgen', titel: 'Malfolgen üben', onclick: 'Mathe.starteMalfolgenKarten()' },
       { icon: 'taktik', titel: 'Malfolgen-Fortschritt', onclick: 'Mathe.renderMalfolgenUebersicht()' },
       { icon: 'einstellungen', titel: 'Reihen wählen', onclick: 'Mathe.renderReihenwahl()' }
@@ -3551,6 +3565,766 @@ const Mathe = (function () {
     `);
   }
 
+  // ============================================================
+  // Schriftlich rechnen mit Zettel (12.12.2026) – Papa: „max sollte bei mathe schriftliches addieren und
+  // subtrahieren üben. du gibst ihm die aufgaben und er rechnet sie auf einem zettel. ansonsten auch ein paar
+  // aufgaben wie auf dem lernzettel“ (Arbeitsblatt 05.12.). Die Aufgabe steht groß nebeneinander, Max schreibt
+  // sie selbst untereinander auf Papier und tippt nur das Ergebnis ein. Hilfe (2. Versuch): eine ANDERE Aufgabe
+  // derselben Art, untereinander vorgerechnet (Subtraktion im Ergänzungsverfahren wie im Heft).
+  // Bewusst NICHT dabei (Prüfung des Arbeitsblatts, da konnte Max einiges nicht lösen): zwei Zahlen auf einmal
+  // abziehen (900 − 245 − 318), Mal über das Einmaleins hinaus ((48 + 6) · 7 = 54 · 7), Geteilt mit Ergebnis
+  // über 10 (144 Bäume in 8er-Reihen = 144 : 8).
+  // ============================================================
+  function zahlMitStellen(stellen) { return rnd(10 ** (stellen - 1), 10 ** stellen - 1); }
+  // meist 4- und 5-stellig, ab und zu 6-stellig (Zahlenraum bis 1 000 000 aus dem November)
+  function zettelStellen() { const r = Math.random(); return r < 0.4 ? 4 : r < 0.8 ? 5 : 6; }
+  function zifferAn(n, i) { return Math.floor(n / 10 ** i) % 10; }
+
+  // Wie viele Spalten bekommen beim Addieren einen Übertrag? (beliebig viele Zahlen)
+  function uebertragsSpalten(zahlen) {
+    const breite = Math.max(...zahlen.map(z => String(z).length));
+    let u = 0, n = 0;
+    for (let i = 0; i < breite; i++) {
+      u = Math.floor((zahlen.reduce((s, z) => s + zifferAn(z, i), 0) + u) / 10);
+      if (u) n++;
+    }
+    return n;
+  }
+  // Wie oft merkt man sich beim Ergänzen (a − b) eine 1?
+  function merkSpalten(a, b) {
+    let m = 0, n = 0;
+    for (let i = 0; i < String(a).length; i++) {
+      m = zifferAn(a, i) < zifferAn(b, i) + m ? 1 : 0;
+      if (m) n++;
+    }
+    return n;
+  }
+
+  // Immer mindestens zwei Überträge – sonst ist es keine echte Übung fürs Untereinanderschreiben.
+  function zettelZweiSummanden() {
+    for (;;) {
+      const s = zettelStellen();
+      const a = zahlMitStellen(s), b = zahlMitStellen(Math.random() < 0.6 ? s : s - 1);
+      if (a + b < 1000000 && uebertragsSpalten([a, b]) >= 2) return shuffle([a, b]);
+    }
+  }
+  // wie auf dem Arbeitsblatt (345 + 218 + 127, 1 264 + 538 + 2 107): drei Zahlen, unterschiedlich lang
+  function zettelDreiSummanden() {
+    for (;;) {
+      const z = [zahlMitStellen(rnd(3, 4)), zahlMitStellen(3), zahlMitStellen(rnd(3, 4))];
+      if (z[0] + z[1] + z[2] < 10000 && uebertragsSpalten(z) >= 2) return shuffle(z);
+    }
+  }
+  function zettelMinus() {
+    for (;;) {
+      const s = zettelStellen();
+      const a = zahlMitStellen(s), b = zahlMitStellen(Math.random() < 0.6 ? s : s - 1);
+      if (b < a && a - b >= 100 && merkSpalten(a, b) >= 2) return [a, b];
+    }
+  }
+
+  // Addition mit beliebig vielen Zahlen untereinander (der Übertrag kann bei drei Zahlen auch +2 sein)
+  function htmlSpaltenAdditionMehrere(zahlen) {
+    const summe = zahlen.reduce((s, z) => s + z, 0);
+    const breite = String(summe).length;
+    const spaltenStil = `grid-template-columns: 26px repeat(${breite}, 1fr);`;
+    const hinweis = Array(breite).fill('');
+    let u = 0;
+    for (let i = 0; i < breite; i++) {
+      u = Math.floor((zahlen.reduce((s, z) => s + zifferAn(z, i), 0) + u) / 10);
+      if (u && i < breite - 1) hinweis[breite - 2 - i] = '+' + u;
+    }
+    const zelle = (inhalt, klasse) => `<div class="${klasse}">${inhalt}</div>`;
+    const zeile = (zeichen, ziffern, klasse) =>
+      `<div class="sr-zeile" style="${spaltenStil}">${zelle(zeichen, 'sr-zeichen')}${ziffern.map(d => zelle(d, klasse)).join('')}</div>`;
+    let html = hinweis.some(h => h) ? zeile('', hinweis, 'sr-hinweis') : '';
+    zahlen.forEach((z, k) => { html += zeile(k === zahlen.length - 1 ? '+' : '', spalteZiffern(z, breite), 'sr-ziffer'); });
+    return htmlSpaltenRahmen(breite, html, summe);
+  }
+
+  function zettelFrage(rechnung) {
+    return `<div class="zettel-aufgabe">${rechnung}</div>` +
+      '<div class="zettel-hinweis">Schreib die Zahlen untereinander auf deinen Zettel und rechne schriftlich. Tipp dann das Ergebnis ein.</div>';
+  }
+
+  function genZettelAdditionFrage() {
+    const drei = Math.random() < 0.25;
+    const z = drei ? zettelDreiSummanden() : zettelZweiSummanden();
+    const bsp = drei ? zettelDreiSummanden() : zettelZweiSummanden();
+    return {
+      typ: 'numeric',
+      frage: zettelFrage(z.map(fmt).join(' + ')),
+      antwort: z.reduce((s, x) => s + x, 0),
+      hilfe: `<strong>So geht es – an einer anderen Aufgabe:</strong> ${bsp.map(fmt).join(' + ')}` +
+        htmlSpaltenAdditionMehrere(bsp) +
+        'Die Einer genau unter die Einer schreiben. Dann von rechts nach links Spalte für Spalte addieren. ' +
+        'Kommt 10 oder mehr heraus, schreibst du nur die Einer hin und nimmst den Rest klein in die nächste Spalte mit.'
+    };
+  }
+
+  function genZettelSubtraktionFrage() {
+    const [a, b] = zettelMinus();
+    const [a2, b2] = zettelMinus();
+    return {
+      typ: 'numeric',
+      frage: zettelFrage(`${fmt(a)} − ${fmt(b)}`),
+      antwort: a - b,
+      hilfe: `<strong>So geht es – an einer anderen Aufgabe:</strong> ${fmt(a2)} − ${fmt(b2)}` +
+        htmlSpaltenRechnung(a2, b2, '−', a2 - b2) +
+        'Die kleinere Zahl genau darunter schreiben. Von rechts nach links ergänzen: von der unteren Ziffer bis zur oberen. ' +
+        'Geht das nicht, ergänzt du bis zur oberen Ziffer plus 10 und merkst dir 1 – die kommt in der nächsten Spalte zur unteren Ziffer dazu.'
+    };
+  }
+
+  // ---- Aufgaben wie auf dem Arbeitsblatt 05.12. (nur die, die Max lösen kann) ----
+  // Nr. 4 „Die Summe von 156 und 278 ist …“ – Fachbegriff verstehen UND ausrechnen
+  function genFachbegriffRechnenFrage() {
+    const art = rnd(0, 3);
+    const hilfe = '<strong>Summe</strong> = Ergebnis beim Plus, <strong>Differenz</strong> = Ergebnis beim Minus,<br>' +
+      '<strong>Produkt</strong> = Ergebnis beim Mal, <strong>Quotient</strong> = Ergebnis beim Geteilt.<br>' +
+      'Beispiel: Der Quotient von 56 und 7 ist 8, denn 56 : 7 = 8.';
+    if (art === 0) { const a = rnd(120, 480), b = rnd(110, 480); return { typ: 'numeric', frage: `Die <strong>Summe</strong> von ${a} und ${b} ist …`, antwort: a + b, hilfe }; }
+    if (art === 1) { const a = rnd(45, 99), b = rnd(12, a - 15); return { typ: 'numeric', frage: `Die <strong>Differenz</strong> von ${a} und ${b} ist …`, antwort: a - b, hilfe }; }
+    const x = rnd(3, 9), y = rnd(3, 9);
+    if (art === 2) return { typ: 'numeric', frage: `Das <strong>Produkt</strong> von ${x} und ${y} ist …`, antwort: x * y, hilfe };
+    return { typ: 'numeric', frage: `Der <strong>Quotient</strong> von ${x * y} und ${y} ist …`, antwort: x, hilfe };
+  }
+
+  // Nr. 5 Textaufgaben vom Weihnachtsmarkt – alles im Einmaleins, Ergebnis unter 50 €
+  const MARKT_WAREN = [
+    { name: 'Becher Kinderpunsch', preis: [2, 3] }, { name: 'Lebkuchenherzen', preis: [2, 4] },
+    { name: 'Tüten gebrannte Mandeln', preis: [3, 5] }, { name: 'Crêpes', preis: [3, 4] },
+    { name: 'Bratwürste', preis: [3, 4] }, { name: 'Christbaumkugeln', preis: [2, 5] }
+  ];
+  function marktEinkauf() {
+    for (;;) {
+      const [w1, w2] = shuffle(MARKT_WAREN.slice()).slice(0, 2);
+      const n1 = rnd(2, 5), n2 = rnd(2, 5), p1 = rnd(...w1.preis), p2 = rnd(...w2.preis);
+      const summe = n1 * p1 + n2 * p2;
+      const schein = summe < 20 ? 20 : 50;
+      if (summe < 50 && schein - summe >= 2) return { w1, w2, n1, n2, p1, p2, summe, schein };
+    }
+  }
+  function genMarktRueckgeldFrage() {
+    const e = marktEinkauf(), b = marktEinkauf();
+    return {
+      typ: 'numeric',
+      frage: `Weihnachtsmarkt: Du kaufst ${e.n1} ${e.w1.name} zu je ${e.p1} € und ${e.n2} ${e.w2.name} zu je ${e.p2} €. ` +
+        `Du bezahlst mit einem ${e.schein}-€-Schein. Wie viel Euro bekommst du zurück?`,
+      antwort: e.schein - e.summe,
+      hilfe: `<strong>Beispiel:</strong> ${b.n1} ${b.w1.name} zu je ${b.p1} € und ${b.n2} ${b.w2.name} zu je ${b.p2} €, bezahlt mit ${b.schein} €.<br>` +
+        `1. Erst jede Ware: ${b.n1} · ${b.p1} € = ${b.n1 * b.p1} € und ${b.n2} · ${b.p2} € = ${b.n2 * b.p2} €.<br>` +
+        `2. Zusammen: ${b.n1 * b.p1} € + ${b.n2 * b.p2} € = ${b.summe} €.<br>` +
+        `3. Rückgeld: ${b.schein} € − ${b.summe} € = <strong>${b.schein - b.summe} €</strong>.`
+    };
+  }
+  function genMarktReihenFrage() {
+    const r = rnd(3, 9), k = rnd(3, 9), r2 = rnd(3, 9), k2 = rnd(3, 9);
+    if (Math.random() < 0.5) {
+      return {
+        typ: 'numeric',
+        frage: `Ein Händler hat ${r * k} Weihnachtsbäume. Er stellt sie in Reihen zu je ${k} Bäumen auf. Wie viele Reihen werden es?`,
+        antwort: r,
+        hilfe: `<strong>Beispiel:</strong> ${r2 * k2} Bäume, je ${k2} in einer Reihe.<br>Wie oft passt ${k2} in ${r2 * k2}? ${r2 * k2} : ${k2} = <strong>${r2}</strong> Reihen.`
+      };
+    }
+    return {
+      typ: 'numeric',
+      frage: `Auf dem Weihnachtsmarkt stehen ${r} Reihen mit je ${k} Buden. Wie viele Buden sind es zusammen?`,
+      antwort: r * k,
+      hilfe: `<strong>Beispiel:</strong> ${r2} Reihen mit je ${k2} Buden: ${r2} · ${k2} = <strong>${r2 * k2}</strong> Buden.`
+    };
+  }
+
+  const ZETTEL_BEREICHE = [
+    { kategorie: 'zettel_plus', gen: genZettelAdditionFrage },
+    { kategorie: 'zettel_minus', gen: genZettelSubtraktionFrage }
+  ];
+  // „ein paar Aufgaben wie auf dem Lernzettel“: Nr. 1 Punkt vor Strich/Klammern, Nr. 3 Nachbarzahlen + Runden,
+  // Nr. 4 Fachbegriffe, Nr. 5 Weihnachtsmarkt (Nr. 2 = die Zettel-Aufgaben selbst)
+  const ARBEITSBLATT_BEREICHE = [
+    { kategorie: 'punktstrich', gen: genPunktVorStrichFrage },
+    { kategorie: 'klammern', gen: genKlammernFrage },
+    { kategorie: 'mio_vornach', gen: genMioVorNachFrage },
+    { kategorie: 'mio_runden', gen: genMioRundenFrage },
+    { kategorie: 'fachbegriff_rechnen', gen: genFachbegriffRechnenFrage },
+    { kategorie: 'markt', gen: genMarktRueckgeldFrage },
+    { kategorie: 'markt', gen: genMarktReihenFrage }
+  ];
+
+  // Eine Runde: 6 von 10 auf dem Zettel (Plus und Minus abwechselnd), dazu verschiedene Arbeitsblatt-Arten –
+  // verteilt, damit nicht alle Zettel-Aufgaben am Stück kommen (Z A Z Z A Z Z A Z A).
+  function genZettelUebung(anzahl) {
+    const stats = Storage.getMatheKategorienStats();
+    const zettel = Math.max(1, Math.round(anzahl * 0.6));
+    const blatt = anzahl - zettel;
+    const plusZuerst = Math.random() < 0.5;
+    const zettelFragen = Array.from({ length: zettel }, (_, i) =>
+      ZETTEL_BEREICHE[(i + (plusZuerst ? 0 : 1)) % 2]);
+    const proKat = {};
+    ARBEITSBLATT_BEREICHE.forEach(b => (proKat[b.kategorie] = proKat[b.kategorie] || []).push(b.gen));
+    const rest = Object.keys(proKat);
+    const blattFragen = [];
+    while (blattFragen.length < blatt) {
+      if (!rest.length) rest.push(...Object.keys(proKat));
+      let ziel = Math.random() * rest.reduce((s, k) => s + gewichtFuerStat(stats[k]), 0);
+      let i = rest.findIndex(k => (ziel -= gewichtFuerStat(stats[k])) <= 0);
+      if (i < 0) i = rest.length - 1;
+      const k = rest.splice(i, 1)[0];
+      blattFragen.push({ kategorie: k, gen: proKat[k][rnd(0, proKat[k].length - 1)] });
+    }
+    const folge = [];
+    for (let i = 0; i < anzahl; i++) {
+      const brauchtBlatt = blattFragen.length && (i % 3 === 1 || anzahl - i <= blattFragen.length);
+      folge.push(brauchtBlatt || !zettelFragen.length ? blattFragen.shift() : zettelFragen.shift());
+    }
+    const mitGrosserHilfe = gen => () => { const f = gen(); f.hilfe = `<div class="mio-hilfe">${f.hilfe}</div>`; return f; };
+    return folge.map(b => erzeugeFrage(b.kategorie, mitGrosserHilfe(b.gen)));
+  }
+
+  const AKTIVITAET_ZETTEL = 'mathe-zettel';
+  function starteZettelTraining() {
+    const starter = () => {
+      const anzahl = Storage.getTagesPensumAnzahl('mathe');
+      const offen = Storage.getOffeneSession(AKTIVITAET_ZETTEL);
+      const config = { titel: 'Schriftlich rechnen', wiederholeFalsche: true, aktivitaet: AKTIVITAET_ZETTEL, pensumFach: 'mathe', ferienItem: 'mathe_zettel' };
+      if (offen && offen.index > 0 && offen.index < anzahl) {
+        Object.assign(config, {
+          anzeigeOffset: offen.index, startRichtigCount: offen.richtigCount,
+          startSessionSterne: offen.sessionSterne, startVerlauf: offen.verlauf || []
+        });
+        App.startQuizSession('mathe', genZettelUebung(anzahl - offen.index), config);
+      } else {
+        App.startQuizSession('mathe', genZettelUebung(anzahl), config);
+      }
+    };
+    App.setLastStarter(starter);
+    starter();
+  }
+
+  // Lernseite „So geht’s“: beide Rechenwege untereinander, mit echt berechneten Beispielen
+  function zeigeZettelRegeln() {
+    const karte = (titel, inhalt) => `<div class="regel-karte mio-regel"><strong>${titel}</strong><div>${inhalt}</div></div>`;
+    App.render(`
+      <div class="back-row"><span class="back-btn" onclick="Mathe.renderMenu()">${Icons.svg('zurueck')} Zurück</span></div>
+      <div class="welcome">So geht’s: schriftlich rechnen</div>
+      ${karte('Plus untereinander', `Einer unter Einer, Zehner unter Zehner … Dann von rechts nach links addieren. Ab 10 schreibst du nur die Einer hin, der Rest wandert klein in die nächste Spalte.
+        <div class="mio-hilfe">${htmlSpaltenAdditionMehrere([46385, 27948])}</div>`)}
+      ${karte('Drei Zahlen untereinander', `Genauso – nur steht jetzt manchmal eine 2 als Übertrag da.
+        <div class="mio-hilfe">${htmlSpaltenAdditionMehrere([1264, 538, 2107])}</div>`)}
+      ${karte('Minus untereinander (ergänzen)', `Von rechts nach links: von der unteren Ziffer bis zur oberen ergänzen. Geht das nicht, ergänzt du bis zur oberen Ziffer plus 10 und merkst dir 1. Die 1 kommt in der nächsten Spalte zur unteren Ziffer dazu.
+        <div class="mio-hilfe">${htmlSpaltenRechnung(73402, 28657, '−', 73402 - 28657)}</div>`)}
+      <div class="weiter-row"><span class="btn-primary" onclick="Mathe.starteZettelTraining()">Jetzt üben ➜</span></div>
+    `);
+  }
+
+  // ============================================================
+  // Schriftlich subtrahieren – Aufgabe für jeden Tag (22.12.2026). Papa: „Das sind neue Matheaufgaben, die soll Max
+  // jetzt jeden Tag lernen müssen. Also mach es ihm zum Task. Achte bitte darauf, dass der Zahlenbereich ihn nicht
+  // überfordert, also so ist wie in den Aufgaben. … ersetze die anderen normalen Matheaufgaben“ und „die Matheaufgaben
+  // sollten so sein, dass er Nebenrechnungen nebenher auf einem Blatt machen soll“.
+  // Quelle (7 Fotos): Schülerbuch S. 45–47, Arbeitsheft „Schriftliches Subtrahieren“, „Subtrahieren mit zwei
+  // Subtrahenden“ (S. 28) und „Addieren und Subtrahieren“. Max rechnet jede Aufgabe auf seinem Blatt und tippt nur das
+  // Ergebnis ein. Zahlenraum wie im Buch: Minuend 4- bis 6-stellig (bis 999 999), Subtrahenden 2- bis 6-stellig,
+  // Ergebnis nie negativ. Arten: ein Subtrahend (oft mit Quersumme zur Kontrolle), zwei Subtrahenden (Klara schrittweise
+  // oder Leo in einer Aufgabe), Fehler finden und berichtigen, fehlende Ziffer, Textaufgaben (Minuend/Subtrahend/
+  // Differenz, „subtrahiere … von …“, „um … kleiner als …“, Lager), Rückgeld mit Euro und Cent, Rechenketten.
+  // Jede Frage trägt f.pruef – tests/pruefe_matheaufgaben_schwierigkeit.js rechnet damit rückwärts nach.
+  // ============================================================
+  const BLATT_HINWEIS = 'Rechne auf deinem Blatt. Tipp dann nur das Ergebnis ein.';
+  const NBSP = '\u00a0';
+  function quersumme(n) { return String(n).split('').reduce((s, d) => s + Number(d), 0); }
+  function quersummeText(n) { return `Quersumme von ${fmt(n)}: ${String(n).split('').join(' + ')} = <strong>${quersumme(n)}</strong>`; }
+  // { wert: gewicht } -> zufälliger wert (als Zahl, wenn der Schlüssel eine Zahl ist)
+  function waehleNach(gewichte) {
+    const eintraege = Object.entries(gewichte);
+    let ziel = Math.random() * eintraege.reduce((s, [, g]) => s + g, 0);
+    let w = eintraege[eintraege.length - 1][0];
+    for (const [k, g] of eintraege) { if ((ziel -= g) <= 0) { w = k; break; } }
+    return /^\d+$/.test(w) ? Number(w) : w;
+  }
+
+  // Ergänzen wie Leo und wie Max im Heft: je Spalte die unteren Ziffern plus Merkzahl zusammenzählen und bis zur oberen
+  // Ziffer ergänzen. Reicht das nicht, bis zur oberen Ziffer + 10 (bei zwei Subtrahenden manchmal + 20) – die 1 (2)
+  // kommt als Merkzahl in die nächste Spalte. merk[i] = Merkzahl, die in Spalte i dazukommt (i = 0: Einer).
+  function minusMerkzahlen(a, subs) {
+    const breite = String(a).length;
+    const merk = Array(breite + 1).fill(0);
+    for (let i = 0; i < breite; i++) {
+      const unten = subs.reduce((s, b) => s + zifferAn(b, i), 0) + merk[i];
+      const oben = zifferAn(a, i);
+      merk[i + 1] = oben >= unten ? 0 : Math.ceil((unten - oben) / 10);
+    }
+    return merk;
+  }
+  function anzahlMerk(a, subs) { return minusMerkzahlen(a, subs).filter(Boolean).length; }
+
+  // Untereinander wie im Heft: Minuend, Subtrahenden, darunter klein die Merkzahlen (opt.merk), Strich, Ergebnis.
+  // opt.zellen[k] ersetzt die Zellen der k-ten Zeile (0 = Minuend, letzte = Ergebnis), z. B. mit einem Kästchen.
+  function minusGitter(a, subs, ergebnis, opt) {
+    opt = opt || {};
+    const breite = Math.max(...[a].concat(subs, [ergebnis]).map(x => String(x).length));
+    const stil = `grid-template-columns: 26px repeat(${breite}, 1fr);`;
+    const zeile = (zeichen, zellen, klasse) => `<div class="sr-zeile" style="${stil}"><div class="sr-zeichen">${zeichen}</div>` +
+      zellen.map(c => `<div class="${klasse}">${c}</div>`).join('') + '</div>';
+    const zellen = (n, k) => (opt.zellen && opt.zellen[k]) || spalteZiffern(n, breite);
+    let html = zeile('', zellen(a, 0), 'sr-ziffer');
+    subs.forEach((b, k) => { html += zeile('−', zellen(b, k + 1), 'sr-ziffer'); });
+    if (opt.merk) {
+      const merk = minusMerkzahlen(a, subs);
+      html += zeile('', Array.from({ length: breite }, (_, j) => merk[breite - 1 - j] || ''), 'sr-hinweis sr-merk');
+    }
+    html += '<div class="sr-strich" style="margin-left:26px;"></div>';
+    html += zeile('', zellen(ergebnis, subs.length + 1), 'sr-ziffer sr-ergebnis');
+    return `<div class="sr-rechnung">${html}</div>`;
+  }
+
+  // Die Spalten von rechts in Worten, so wie Leo es im Buch sagt: „5 + 4 = 9, bis 16 fehlen 7, ich schreibe 7, merke 1.“
+  // Erklärt wird bis zu der Spalte, in der die erste Merkzahl dazukommt (höchstens die vier rechten Spalten).
+  const SPALTEN_NAMEN = ['Einer', 'Zehner', 'Hunderter', 'Tausender', 'Zehntausender', 'Hunderttausender'];
+  function ergaenzenErklaerung(a, subs) {
+    const merk = minusMerkzahlen(a, subs);
+    const ersteMerk = merk.findIndex((m, i) => i > 0 && m > 0);
+    const bis = Math.min(String(a).length - 1, 3, ersteMerk > 0 ? ersteMerk : 1);
+    const saetze = [];
+    for (let i = 0; i <= bis; i++) {
+      const teile = subs.filter(b => String(b).length > i).map(b => zifferAn(b, i)).concat(merk[i] ? [merk[i]] : []);
+      const unten = teile.reduce((s, x) => s + x, 0), ziel = zifferAn(a, i) + 10 * merk[i + 1];
+      const anfang = teile.length > 1 ? `${teile.join(' + ')} = ${unten}, bis ${ziel}` : `von ${unten} bis ${ziel}`;
+      saetze.push(`<strong>${SPALTEN_NAMEN[i]}:</strong> ${anfang} fehlen ${ziel - unten}. ` +
+        `Ich schreibe ${ziel - unten}${merk[i + 1] ? `, merke ${merk[i + 1]}` : ''}.`);
+    }
+    return `<div class="minus-schritte">${saetze.join('<br>')}<br>So geht es Spalte für Spalte weiter bis ganz links.</div>`;
+  }
+
+  function blattFrage(rechnung, zusatz) {
+    return `<div class="zettel-aufgabe">${rechnung}</div>` + (zusatz ? `<div class="minus-kontrolle">${zusatz}</div>` : '') +
+      `<div class="zettel-hinweis">${BLATT_HINWEIS}</div>`;
+  }
+
+  // ---- Zahlen wie im Buch ----
+  // Minuend meist 5- oder 6-stellig, ab und zu 4-stellig
+  function minusStellen() { return waehleNach({ 4: 2, 5: 3.5, 6: 4.5 }); }
+  // Subtrahend gleich lang bis 3 Stellen kürzer (632 894 − 291 475, 149 635 − 7 638, 96 405 − 897, 7 423 − 96)
+  function subtrahendStellen(s, mindestens) { return Math.max(mindestens || 2, s - waehleNach({ 0: 4, 1: 3, 2: 1.5, 3: 1.5 })); }
+  // ab und zu Nullen im Minuenden (945 600, 76 008, 610 000 im Buch)
+  function mitNullen(n) {
+    const z = String(n).split('');
+    for (let k = rnd(1, 2); k > 0; k--) z[rnd(1, z.length - 1)] = '0';
+    return Number(z.join(''));
+  }
+  // Hunderterzahl mit `stellen` Stellen (3 400, 11 500, 20 100)
+  function hunderterZahl(stellen) { return rnd(10 ** (stellen - 3), 10 ** (stellen - 2) - 1) * 100; }
+
+  // Ein Subtrahend, mindestens zwei Spalten mit Merkzahl – sonst übt es das Untereinanderrechnen nicht.
+  function minusEinfachZahlen(stellen) {
+    for (;;) {
+      const s = stellen || minusStellen();
+      let a = zahlMitStellen(s);
+      if (Math.random() < 0.25) a = mitNullen(a);
+      const b = zahlMitStellen(subtrahendStellen(s));
+      if (b < a && a - b >= 100 && anzahlMerk(a, [b]) >= 2) return [a, b];
+    }
+  }
+  // Zwei Subtrahenden wie auf AH S. 28 / SB S. 47: beide groß (612 854 − 182 421 − 203 456), beide klein
+  // (680 854 − 4 182 − 6 543) oder gemischt (866 654 − 804 − 793 560); ab und zu oben eine glatte Zahl (10 000).
+  function minusZweiZahlen(stellen) {
+    for (;;) {
+      const s = stellen || minusStellen();
+      const a = Math.random() < 0.12 ? rnd(1, 9) * 10 ** (s - 1) : zahlMitStellen(s);
+      const b = zahlMitStellen(subtrahendStellen(s, 3)), c = zahlMitStellen(subtrahendStellen(s, 3));
+      if (a - b - c >= 100 && anzahlMerk(a, [b, c]) >= 2) return [a, b, c];
+    }
+  }
+
+  // ---- 1. Ein Subtrahend, oft mit Quersumme zur Kontrolle (SB S. 45/46, AH „Schriftliches Subtrahieren“) ----
+  function genMinusEinfachFrage() {
+    const [a, b] = minusEinfachZahlen(), [a2, b2] = minusEinfachZahlen();
+    const d = a - b, mitQs = Math.random() < 0.5;
+    return {
+      typ: 'numeric',
+      frage: blattFrage(`${fmt(a)} − ${fmt(b)}`, mitQs ? `Kontrolle: Die Quersumme vom Ergebnis ist <strong>${quersumme(d)}</strong>.` : ''),
+      antwort: d,
+      pruef: { rechnung: `${a} − ${b}`, wert: d },
+      hilfe: `<strong>So geht es – an einer anderen Aufgabe:</strong> ${fmt(a2)} − ${fmt(b2)}` +
+        minusGitter(a2, [b2], a2 - b2, { merk: true }) + ergaenzenErklaerung(a2, [b2]) +
+        (mitQs ? `<br>Kontrolle: ${quersummeText(a2 - b2)}` : '')
+    };
+  }
+
+  // ---- 2. Zwei Subtrahenden (AH S. 28, SB S. 47 Klara/Lisa/Leo) ----
+  function genMinusZweiFrage() {
+    const [a, b, c] = minusZweiZahlen(), [a2, b2, c2] = minusZweiZahlen();
+    const d = a - b - c;
+    return {
+      typ: 'numeric',
+      frage: blattFrage(`${fmt(a)} − ${fmt(b)} − ${fmt(c)}`, 'Zwei Zahlen abziehen: Schritt für Schritt oder in einer Aufgabe.'),
+      antwort: d,
+      pruef: { rechnung: `${a} − ${b} − ${c}`, wert: d },
+      hilfe: `<strong>In einer Aufgabe wie Leo – an einer anderen Aufgabe:</strong> ${fmt(a2)} − ${fmt(b2)} − ${fmt(c2)}` +
+        minusGitter(a2, [b2, c2], a2 - b2 - c2, { merk: true }) + ergaenzenErklaerung(a2, [b2, c2]) +
+        `<br><strong>Oder Schritt für Schritt wie Klara:</strong> ${fmt(a2)} − ${fmt(b2)} = ${fmt(a2 - b2)}, ` +
+        `dann ${fmt(a2 - b2)} − ${fmt(c2)} = ${fmt(a2 - b2 - c2)}.`
+    };
+  }
+
+  // ---- 3. Textaufgaben (SB S. 45 Nr. 4, S. 46 Nr. 1, S. 47 Nr. 1, AH S. 28 Nr. 4) ----
+  const MINUS_TEXTE = [
+    () => { const [a, b] = minusEinfachZahlen(rnd(5, 6)); return { a, subs: [b],
+      text: `Subtrahiere ${fmt(b)} von ${fmt(a)}.${Math.random() < 0.5 ? ' Wie heißt die Differenz?' : ''}`,
+      tipp: `„Subtrahiere ${fmt(b)} von ${fmt(a)}“ heißt: ${fmt(a)} − ${fmt(b)}. Die Zahl nach „von“ steht oben.` }; },
+    () => { const [a, b] = minusEinfachZahlen(rnd(5, 6)); return { a, subs: [b],
+      text: `Der Minuend heißt ${fmt(a)}, der Subtrahend ${fmt(b)}. Berechne die Differenz.`,
+      tipp: 'Minuend − Subtrahend = Differenz. Der Minuend steht oben.' }; },
+    () => { for (;;) { const a = zahlMitStellen(5), b = hunderterZahl(rnd(4, 5)); if (a - b >= 1000) return { a, subs: [b],
+      text: `Die Zahl ist um ${fmt(b)} kleiner als ${fmt(a)}. Wie heißt die Zahl?`,
+      tipp: `„Um ${fmt(b)} kleiner als ${fmt(a)}“ heißt: ${fmt(a)} − ${fmt(b)}.` }; } },
+    () => { for (;;) { const a = zahlMitStellen(4), b = zahlMitStellen(3), c = zahlMitStellen(3);
+      if (a - b - c >= 100 && anzahlMerk(a, [b, c]) >= 2) return { a, subs: [b, c],
+        text: `Der Minuend ist ${fmt(a)}, die Subtrahenden sind ${fmt(b)} und ${fmt(c)}. Berechne die Differenz.`,
+        tipp: 'Minuend − 1. Subtrahend − 2. Subtrahend = Differenz.' }; } },
+    () => { for (;;) { const a = [10000, 20000, 50000][rnd(0, 2)], b = zahlMitStellen(4), c = zahlMitStellen(4);
+      if (a - b - c >= 100) return { a, subs: [b, c],
+        text: `Subtrahiere ${fmt(b)} und ${fmt(c)} von ${fmt(a)}.`,
+        tipp: `Das heißt: ${fmt(a)} − ${fmt(b)} − ${fmt(c)}. Die Zahl nach „von“ steht oben.` }; } },
+    () => { const [a, b, c] = minusZweiZahlen(rnd(4, 5)); return { a, subs: [b, c],
+      text: `Im Großhandel lagern ${fmt(a)} Lernspiele. ${fmt(b)} Spiele werden an Geschäfte geliefert und ${fmt(c)} Spiele online verkauft. Wie viele Spiele sind noch im Lager?`,
+      tipp: 'Aus dem Lager geht zweimal etwas weg: Lager − an Geschäfte − online.' }; },
+    () => { for (;;) {
+      const tische = Math.random() < 0.5;
+      const a = tische ? zahlMitStellen(5) : hunderterZahl(5), b = tische ? zahlMitStellen(4) : hunderterZahl(rnd(4, 5));
+      if (a - b >= 1000 && anzahlMerk(a, [b]) >= 1) return { a, subs: [b],
+        text: `In einem Lager stehen ${fmt(a)} ${tische ? 'Schultische' : 'Stühle'}. Ein Möbelhaus kauft ${fmt(b)} ${tische ? 'Tische' : 'Stühle'}. Wie viele ${tische ? 'Tische' : 'Stühle'} bleiben im Lager?`,
+        tipp: 'Was das Möbelhaus kauft, geht vom Lager weg: Lager − gekauft.' }; } },
+    // „Berechne den Unterschied“ (AH Nr. 3: Umfang Erde/Mond) – echte Zahlen, gerundet wie im Buch
+    () => { const [satz, a, b] = [
+        [x => `Der Umfang der Erde beträgt etwa ${x(40075)} km, der Umfang des Mondes etwa ${x(10920)} km.`, 40075, 10920],
+        [x => `Der Mount Everest ist ${x(8849)} m hoch, die Zugspitze ${x(2962)} m.`, 8849, 2962],
+        [x => `Die Donau ist etwa ${x(2857)} km lang, der Rhein etwa ${x(1233)} km.`, 2857, 1233]
+      ][rnd(0, 2)];
+      return { a, subs: [b], text: `${satz(fmt)} Berechne den Unterschied.`,
+        tipp: '„Unterschied“ heißt: größere Zahl − kleinere Zahl. Die größere Zahl steht oben.' }; },
+    () => { const [a, b] = minusEinfachZahlen(rnd(5, 6)); const [x, y] = Math.random() < 0.5 ? [a, b] : [b, a];
+      return { a, subs: [b], text: `Wie groß ist der Unterschied zwischen ${fmt(x)} und ${fmt(y)}?`,
+        tipp: '„Unterschied“ heißt: größere Zahl − kleinere Zahl. Die größere Zahl schreibst du oben hin – egal, welche zuerst genannt wird.' }; }
+  ];
+  function genMinusTextFrage() {
+    const t = MINUS_TEXTE[rnd(0, MINUS_TEXTE.length - 1)]();
+    const d = t.subs.reduce((r, b) => r - b, t.a);
+    return {
+      typ: 'numeric',
+      frage: `<div class="minus-text">${t.text}</div><div class="zettel-hinweis">${BLATT_HINWEIS}</div>`,
+      verlaufText: t.text,
+      antwort: d,
+      pruef: { rechnung: [t.a].concat(t.subs).join(' − '), wert: d },
+      hilfe: `${t.tipp}<br>Die Rechnung: <strong>${[t.a].concat(t.subs).map(fmt).join(' − ')} = ?</strong><br>Schreib sie untereinander auf dein Blatt und rechne.`
+    };
+  }
+
+  // ---- 4. Fehler finden und berichtigen (AH „Markiere die Fehler und berichtige“, SB S. 46 Nr. 5) ----
+  // Mila hat gerechnet – meist mit einem typischen Fehler: Merkzahl vergessen, in einer Spalte die kleinere von der
+  // größeren Ziffer abgezogen oder sich in einer Spalte um 1 verrechnet. Etwa jede vierte stimmt.
+  function rechneMitFehler(a, b, spalte, art) {
+    let merk = 0, erg = 0;
+    for (let i = 0; i < String(a).length; i++) {
+      const o = zifferAn(a, i), u = zifferAn(b, i) + (i === spalte && art === 'vergessen' ? 0 : merk);
+      let z;
+      if (i === spalte && art === 'umgedreht' && o < u) { z = u - o; merk = 0; }
+      else { z = o >= u ? o - u : o + 10 - u; merk = o >= u ? 0 : 1; }
+      if (i === spalte && art === 'verrechnet') z = (z + (Math.random() < 0.5 ? 1 : 9)) % 10;
+      if (z > 9) return null;
+      erg += z * 10 ** i;
+    }
+    return merk ? null : erg;
+  }
+  function genMinusFehlerFrage() {
+    for (;;) {
+      const [a, b] = minusEinfachZahlen();
+      const d = a - b;
+      let gezeigt = d;
+      if (Math.random() >= 0.25) {
+        const merk = minusMerkzahlen(a, [b]);
+        const art = waehleNach({ vergessen: 2, umgedreht: 1.5, verrechnet: 1 });
+        const spalten = [...Array(String(a).length).keys()].filter(i =>
+          art === 'vergessen' ? merk[i] > 0 : art === 'umgedreht' ? zifferAn(a, i) < zifferAn(b, i) + merk[i] : true);
+        if (!spalten.length) continue;
+        gezeigt = rechneMitFehler(a, b, spalten[rnd(0, spalten.length - 1)], art);
+        if (gezeigt === null || gezeigt === d || String(gezeigt).length !== String(d).length) continue;
+      }
+      const [a2, b2] = minusEinfachZahlen();
+      return {
+        typ: 'numeric',
+        frage: '<div class="minus-text"><strong>Fehler gesucht!</strong> So hat Mila gerechnet. Rechne auf deinem Blatt nach.</div>' +
+          `<div class="minus-gitter">${minusGitter(a, [b], gezeigt)}</div>` +
+          '<div class="zettel-hinweis">Tipp das richtige Ergebnis ein – auch wenn Mila richtig gerechnet hat.</div>',
+        verlaufText: `Fehler suchen: ${fmt(a)} − ${fmt(b)} = ${fmt(gezeigt)} (${gezeigt === d ? 'stimmt' : 'falsch'})`,
+        antwort: d,
+        pruef: { rechnung: `${a} − ${b}`, wert: d, gezeigt },
+        hilfe: 'Prüfe Spalte für Spalte von rechts – hat Mila die Merkzahl mitgerechnet? ' +
+          'Oder mach die Probe mit Plus: Ergebnis + untere Zahl muss die obere Zahl geben.<br>' +
+          `<strong>Beispiel:</strong> ${fmt(a2)} − ${fmt(b2)} = ${fmt(a2 - b2)}, denn ${fmt(a2 - b2)} + ${fmt(b2)} = ${fmt(a2)}.` +
+          minusGitter(a2, [b2], a2 - b2, { merk: true })
+      };
+    }
+  }
+
+  // ---- 5. Fehlende Ziffer (SB S. 46 Nr. 6) – hier immer genau EIN Kästchen, Max tippt die Ziffer ----
+  function genMinusLueckeFrage() {
+    const [a, b] = minusEinfachZahlen();
+    const c = a - b, zahlen = [a, b, c];
+    const zeile = rnd(0, 2), s = String(zahlen[zeile]), pos = rnd(0, s.length - 1);
+    const breite = String(a).length;
+    const zellen = zahlen.map(n => spalteZiffern(n, breite));
+    zellen[zeile][breite - s.length + pos] = '<span class="sr-luecke"></span>';
+    const muster = zahlen.map((n, k) => k === zeile ? s.slice(0, pos) + '▢' + s.slice(pos + 1) : String(n));
+    const [a2, b2] = minusEinfachZahlen();
+    const tipp = [
+      `Die Ziffer fehlt <strong>oben</strong>. Mach die Probe mit Plus: untere Zahl + Ergebnis = obere Zahl. Beispiel: ${fmt(b2)} + ${fmt(a2 - b2)} = ${fmt(a2)}.`,
+      `Die Ziffer fehlt <strong>in der Mitte</strong>. Rechne: obere Zahl − Ergebnis = untere Zahl. Beispiel: ${fmt(a2)} − ${fmt(a2 - b2)} = ${fmt(b2)}.`,
+      `Die Ziffer fehlt <strong>im Ergebnis</strong>. Rechne die Aufgabe ganz normal untereinander – dann siehst du die Ziffer. Beispiel: ${fmt(a2)} − ${fmt(b2)} = ${fmt(a2 - b2)}.`
+    ][zeile];
+    return {
+      typ: 'numeric',
+      frage: '<div class="minus-text"><strong>Finde die fehlende Ziffer.</strong> Welche Ziffer gehört in das Kästchen?</div>' +
+        `<div class="minus-gitter">${minusGitter(a, [b], c, { zellen })}</div>` +
+        '<div class="zettel-hinweis">Rechne auf deinem Blatt. Tipp dann nur die eine Ziffer ein.</div>',
+      verlaufText: `Fehlende Ziffer: ${muster[0]} − ${muster[1]} = ${muster[2]}`,
+      antwort: Number(s[pos]),
+      pruef: { gleichung: `${muster[0]} − ${muster[1]} = ${muster[2]}` },
+      hilfe: tipp
+    };
+  }
+
+  // ---- 6. Rückgeld mit Euro und Cent (AH „Addieren und Subtrahieren“ Nr. 2: Leo, Anna, Max, Lisa) ----
+  // Preise wie im Heft (2,05 €, 32,95 €, 120,50 €), immer auf 5 Cent; bezahlt wird mit dem nächsten passenden Betrag.
+  // Max tippt das Rückgeld mit Komma ein (Komma-Taste nur bei diesen Aufgaben, f.komma; antwort in Cent).
+  const GELD_LAEDEN = [
+    { waren: [['einen Bleistift', 85, 245], ['einen Spitzer', 150, 395], ['ein Heft', 95, 190], ['ein Lineal', 120, 280],
+      ['einen Kleber', 125, 295], ['einen Radiergummi', 60, 150]], zahlungen: [5, 10, 20], bisZu: 3 },
+    { waren: [['einen Pullover', 1995, 3995], ['eine Hose', 1295, 3495], ['ein T-Shirt', 795, 1595], ['eine Mütze', 595, 1295]],
+      zahlungen: [50, 100], bisZu: 2 },
+    { waren: [['einen Rucksack', 3950, 12050], ['ein Buch', 795, 1680], ['einen Fußball', 1495, 2995], ['eine Federmappe', 1250, 2450]],
+      zahlungen: [50, 100, 150, 200], bisZu: 2 }
+  ];
+  const GELD_KINDER = ['Leo', 'Anna', 'Lisa', 'Max', 'Klara', 'Amir'];
+  function euro(cent) { return `${Math.floor(cent / 100)},${String(cent % 100).padStart(2, '0')}${NBSP}€`; }
+  function geldEinkauf() {
+    for (;;) {
+      const laden = GELD_LAEDEN[rnd(0, GELD_LAEDEN.length - 1)];
+      const waren = shuffle(laden.waren.slice()).slice(0, rnd(1, laden.bisZu))
+        .map(([name, min, max]) => ({ name, preis: Math.round(rnd(min, max) / 5) * 5 }));
+      const summe = waren.reduce((s, w) => s + w.preis, 0);
+      const zahlung = (laden.zahlungen.find(z => z * 100 - summe >= 5) || 0) * 100;
+      if (zahlung) return { kind: GELD_KINDER[rnd(0, GELD_KINDER.length - 1)], waren, summe, zahlung, rueck: zahlung - summe };
+    }
+  }
+  function warenText(waren) {
+    const teile = waren.map(w => `${w.name} für ${euro(w.preis)}`);
+    return teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}` : teile[0];
+  }
+  function genMinusGeldFrage() {
+    const e = geldEinkauf(), b = geldEinkauf();
+    const schritte = b.waren.length > 1
+      ? `1. Erst zusammenrechnen: ${b.waren.map(w => euro(w.preis)).join(' + ')} = ${euro(b.summe)}.<br>2. Dann abziehen: `
+      : 'Rechne: ';
+    return {
+      typ: 'numeric',
+      komma: true,
+      frage: `<div class="minus-text">${e.kind} kauft ${warenText(e.waren)}. ${e.kind} bezahlt mit ${e.zahlung / 100}${NBSP}€. ` +
+        `Wie viel Geld bekommt ${e.kind} zurück?</div>` +
+        '<div class="zettel-hinweis">Rechne auf deinem Blatt – Komma unter Komma. Tipp das Ergebnis mit Komma ein, zum Beispiel 4,05.</div>',
+      verlaufText: `Rückgeld: ${e.kind} kauft ${warenText(e.waren)}, bezahlt mit ${e.zahlung / 100} €`,
+      antwort: e.rueck,
+      antwortText: euro(e.rueck),
+      pruef: { rechnung: [e.zahlung].concat(e.waren.map(w => w.preis)).join(' − '), wert: e.rueck },
+      hilfe: `<strong>Beispiel:</strong> ${b.kind} kauft ${warenText(b.waren)}. ${b.kind} bezahlt mit ${b.zahlung / 100}${NBSP}€.<br>` +
+        `${schritte}${b.zahlung / 100},00${NBSP}€ − ${euro(b.summe)} = <strong>${euro(b.rueck)}</strong> zurück.<br>` +
+        'Schreib Komma unter Komma und rechne wie ohne Komma.'
+    };
+  }
+
+  // ---- 7. Rechenkette (AH „Addieren und Subtrahieren“ Nr. 1: 140 331 → +194 025 → … , 823 696 → −382 109 → …) ----
+  function minusKette() {
+    for (;;) {
+      const ops = [['−', '−'], ['+', '−'], ['−', '+'], ['+', '+']][waehleNach({ 0: 4, 1: 2.5, 2: 2, 3: 1.5 })];
+      const start = zahlMitStellen(6), schritte = ops.map(() => zahlMitStellen(rnd(5, 6)));
+      let w = start, ok = true;
+      const werte = ops.map((o, i) => {
+        const vorher = w;
+        w = o === '+' ? w + schritte[i] : w - schritte[i];
+        if (w < 1000 || w > 999999) ok = false;
+        else if (o === '+' ? uebertragsSpalten([vorher, schritte[i]]) < 1 : anzahlMerk(vorher, [schritte[i]]) < 1) ok = false;
+        return w;
+      });
+      if (ok) return { start, ops, schritte, werte };
+    }
+  }
+  function ketteHtml(k) {
+    return `<div class="minus-kette"><span class="mk-zahl">${fmt(k.start)}</span>` + k.ops.map((o, i) =>
+      `<span class="mk-pfeil">${o}${NBSP}${fmt(k.schritte[i])}${NBSP}→</span><span class="mk-box${i === k.ops.length - 1 ? ' mk-ziel' : ''}">${i === k.ops.length - 1 ? '?' : ''}</span>`).join('') + '</div>';
+  }
+  function genMinusKetteFrage() {
+    const k = minusKette(), b = minusKette();
+    const rechnung = [k.start].concat(...k.ops.map((o, i) => [o, k.schritte[i]]));
+    return {
+      typ: 'numeric',
+      frage: '<div class="minus-text"><strong>Rechenkette:</strong> Rechne Schritt für Schritt. Welche Zahl kommt ans Ende?</div>' +
+        ketteHtml(k) + `<div class="zettel-hinweis">${BLATT_HINWEIS}</div>`,
+      verlaufText: `Rechenkette: ${rechnung.map(x => typeof x === 'number' ? fmt(x) : x).join(' ')}`,
+      antwort: k.werte[k.werte.length - 1],
+      pruef: { rechnung: rechnung.join(' '), wert: k.werte[k.werte.length - 1] },
+      hilfe: `<strong>Beispiel:</strong>${ketteHtml(b)}` +
+        `1. ${fmt(b.start)} ${b.ops[0]} ${fmt(b.schritte[0])} = ${fmt(b.werte[0])} – das kommt ins erste Kästchen.<br>` +
+        `2. Mit diesem Ergebnis weiter: ${fmt(b.werte[0])} ${b.ops[1]} ${fmt(b.schritte[1])} = <strong>${fmt(b.werte[1])}</strong>.<br>` +
+        'Jeden Schritt untereinander auf dein Blatt schreiben.'
+    };
+  }
+
+  // ---- 8. Preise zusammenrechnen (AH „Addieren und Subtrahieren“ Nr. 2a: „Wie viel müssen die Kinder bezahlen?“) ----
+  function geldEinkaufMehrere() { for (;;) { const e = geldEinkauf(); if (e.waren.length >= 2) return e; } }
+  function genMinusBezahlenFrage() {
+    const e = geldEinkaufMehrere(), b = geldEinkaufMehrere();
+    return {
+      typ: 'numeric',
+      komma: true,
+      frage: `<div class="minus-text">${e.kind} kauft ${warenText(e.waren)}. Wie viel muss ${e.kind} bezahlen?</div>` +
+        '<div class="zettel-hinweis">Rechne auf deinem Blatt – Komma unter Komma. Tipp das Ergebnis mit Komma ein, zum Beispiel 4,05.</div>',
+      verlaufText: `Bezahlen: ${e.kind} kauft ${warenText(e.waren)}`,
+      antwort: e.summe,
+      antwortText: euro(e.summe),
+      pruef: { rechnung: e.waren.map(w => w.preis).join(' + '), wert: e.summe },
+      hilfe: `<strong>Beispiel:</strong> ${b.kind} kauft ${warenText(b.waren)}.<br>` +
+        `Alle Preise untereinander schreiben, Komma unter Komma, dann addieren: ${b.waren.map(w => euro(w.preis)).join(' + ')} = <strong>${euro(b.summe)}</strong>.<br>` +
+        'Kommt in einer Spalte 10 oder mehr heraus, schreibst du die Einer hin und nimmst 1 in die nächste Spalte mit.'
+    };
+  }
+  // ---- 9. Größte minus kleinste Zahl (Buch S. 45 Nr. 5 „Würfel … bilde fünfstellige Zahlen und subtrahiere“,
+  // S. 46 Nr. 4 Zahlenkarten 0–9: „Wer erreicht das größte Ergebnis?“) ----
+  function wuerfelAufgabe() {
+    for (;;) {
+      const wuerfel = Math.random() < 0.5;
+      const z = wuerfel ? Array.from({ length: 5 }, () => rnd(1, 6)) : shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5);
+      const ab = z.slice().sort((p, q) => q - p), auf = z.slice().sort((p, q) => p - q);
+      if (auf[0] === 0) auf.unshift(auf.splice(auf.findIndex(x => x > 0), 1)[0]);   // die 0 darf nicht vorn stehen
+      const gross = Number(ab.join('')), klein = Number(auf.join(''));
+      if (gross - klein >= 1000) return { wuerfel, z, gross, klein, mitNull: z.includes(0) };
+    }
+  }
+  function genMinusWuerfelFrage() {
+    const w = wuerfelAufgabe(), b = wuerfelAufgabe();
+    const kind = GELD_KINDER[rnd(0, GELD_KINDER.length - 1)];
+    const liste = z => `${z.slice(0, -1).join(', ')} und ${z[z.length - 1]}`;
+    const einleitung = w.wuerfel ? `${kind} würfelt mit fünf Würfeln: <strong>${liste(w.z)}</strong>.`
+      : `${kind} zieht fünf Zahlenkarten: <strong>${liste(w.z)}</strong>.`;
+    return {
+      typ: 'numeric',
+      frage: `<div class="minus-text">${einleitung} Bilde daraus die größte und die kleinste fünfstellige Zahl. ` +
+        'Subtrahiere die kleinste von der größten.</div>' + `<div class="zettel-hinweis">${BLATT_HINWEIS}</div>`,
+      verlaufText: `Größte − kleinste Zahl aus ${w.z.join(', ')}: ${fmt(w.gross)} − ${fmt(w.klein)}`,
+      antwort: w.gross - w.klein,
+      pruef: { rechnung: `${w.gross} − ${w.klein}`, wert: w.gross - w.klein },
+      hilfe: `<strong>Beispiel</strong> mit ${liste(b.z)}:<br>` +
+        `Größte Zahl: die großen Ziffern nach vorn → <strong>${fmt(b.gross)}</strong>.<br>` +
+        `Kleinste Zahl: die kleinen Ziffern nach vorn → <strong>${fmt(b.klein)}</strong>${b.mitNull ? ' (die 0 darf nicht ganz vorn stehen, sonst wäre es keine fünfstellige Zahl)' : ''}.<br>` +
+        `Dann untereinander rechnen: ${fmt(b.gross)} − ${fmt(b.klein)} = <strong>${fmt(b.gross - b.klein)}</strong>.` +
+        (w.mitNull ? '<br>Achtung: Bei deiner Aufgabe ist eine 0 dabei.' : '')
+    };
+  }
+  // ---- Eine Runde: jede Art einmal, der Rest nach Gewicht (Schwerpunkt ein und zwei Subtrahenden; was Max oft
+  // falsch macht, kommt öfter dran). Erst eine einfache Aufgabe zum Warmwerden, gleiche Arten nicht direkt hintereinander. ----
+  const MINUS_ARTEN = [
+    { kategorie: 'minus_einfach', gen: genMinusEinfachFrage, extra: 3 },
+    { kategorie: 'minus_zwei', gen: genMinusZweiFrage, extra: 4 },
+    { kategorie: 'minus_text', gen: genMinusTextFrage, extra: 1 },
+    { kategorie: 'minus_fehler', gen: genMinusFehlerFrage, extra: 1 },
+    { kategorie: 'minus_luecke', gen: genMinusLueckeFrage, extra: 0.7 },
+    { kategorie: 'minus_geld', gen: genMinusGeldFrage, extra: 1 },
+    { kategorie: 'minus_kette', gen: genMinusKetteFrage, extra: 0.5 },
+    { kategorie: 'minus_bezahlen', gen: genMinusBezahlenFrage, extra: 0.7 },
+    { kategorie: 'minus_wuerfel', gen: genMinusWuerfelFrage, extra: 0.5 }
+  ];
+  function minusRundenArten(anzahl) {
+    const stats = Storage.getMatheKategorienStats();
+    const mitGewicht = MINUS_ARTEN.map(a => Object.assign({}, a, { gewicht: a.extra * gewichtFuerStat(stats[a.kategorie]) }));
+    let arten;
+    if (anzahl >= MINUS_ARTEN.length) {
+      arten = MINUS_ARTEN.slice();
+      while (arten.length < anzahl) arten.push(gewichtetWaehlen(mitGewicht));
+    } else {
+      const rest = mitGewicht.slice();
+      arten = [];
+      while (arten.length < anzahl) { const x = gewichtetWaehlen(rest); arten.push(x); rest.splice(rest.indexOf(x), 1); }
+    }
+    const basis = arten.map(a => MINUS_ARTEN.find(m => m.kategorie === a.kategorie));
+    let beste = null;
+    for (let versuch = 0; versuch < 80; versuch++) {
+      const folge = shuffle(basis.slice());
+      const erste = folge.findIndex(a => a.kategorie === 'minus_einfach');
+      if (erste > 0) folge.unshift(folge.splice(erste, 1)[0]);
+      const doppelt = folge.filter((a, i) => i && a.kategorie === folge[i - 1].kategorie).length;
+      if (!beste || doppelt < beste.doppelt) beste = { folge, doppelt };
+      if (!doppelt) break;
+    }
+    return beste.folge;
+  }
+  // 22.12.2026, Papa: „in mathe soll er aber nicht nur schriftlich subtrahieren“, „bei mathe sollst du auch die alten
+  // rausnehmen“ und „ich habe dir doch bilder geschickt. solche aufgaben soll max bekommen“ – die Runde besteht nur aus den
+  // Aufgabenarten der Buch- und Arbeitsheftseiten (MINUS_ARTEN, jede einmal, Rest nach Gewicht), nichts aus früheren Runden.
+  function genMinusUebung(anzahl) {
+    const mitGrosserHilfe = (kategorie, gen) => () => { const f = gen(); f.hilfe = `<div class="mio-hilfe">${f.hilfe}</div>`; f.kategorie = kategorie; return f; };
+    return minusRundenArten(anzahl).map(a => erzeugeFrage(a.kategorie, mitGrosserHilfe(a.kategorie, a.gen)));
+  }
+
+  const AKTIVITAET_MINUS = 'mathe-minus';
+  function starteMinusTraining() {
+    const starter = () => {
+      const anzahl = Storage.getTagesPensumAnzahl('mathe');
+      const offen = Storage.getOffeneSession(AKTIVITAET_MINUS);
+      const config = { titel: 'Mathe: Aufgaben für heute', wiederholeFalsche: true, aktivitaet: AKTIVITAET_MINUS, pensumFach: 'mathe', ferienItem: 'mathe_minus' };
+      if (offen && offen.index > 0 && offen.index < anzahl) {
+        Object.assign(config, {
+          anzeigeOffset: offen.index, startRichtigCount: offen.richtigCount,
+          startSessionSterne: offen.sessionSterne, startVerlauf: offen.verlauf || []
+        });
+        App.startQuizSession('mathe', genMinusUebung(anzahl - offen.index), config);
+      } else {
+        App.startQuizSession('mathe', genMinusUebung(anzahl), config);
+      }
+    };
+    App.setLastStarter(starter);
+    starter();
+  }
+
+  // Lernseite „So geht’s“: alles aus den Buchseiten, die Beispiele werden echt ausgerechnet
+  function zeigeMinusRegeln() {
+    const karte = (titel, inhalt) => `<div class="regel-karte mio-regel"><strong>${titel}</strong><div>${inhalt}</div></div>`;
+    const gross = t => `<span class="mio-zahl">${t}</span>`;
+    App.render(`
+      <div class="back-row"><span class="back-btn" onclick="Mathe.renderMenu()">${Icons.svg('zurueck')} Zurück</span></div>
+      <div class="welcome">So geht’s: schriftlich subtrahieren</div>
+      ${karte('Untereinander schreiben und ergänzen', `Einer unter Einer, Zehner unter Zehner … Dann von rechts nach links: von der unteren Ziffer bis zur oberen ergänzen. Geht das nicht, ergänzt du bis zur oberen Ziffer + 10 und merkst dir 1. Die 1 schreibst du klein in die nächste Spalte – sie wird dort unten dazugezählt.
+        <div class="mio-hilfe">${minusGitter(632894, [291475], 632894 - 291475, { merk: true })}${ergaenzenErklaerung(632894, [291475])}</div>`)}
+      ${karte('Zwei Zahlen abziehen', `<strong>Schritt für Schritt (Klara):</strong> erst ${fmt(9486)} − ${fmt(4154)} = ${fmt(9486 - 4154)}, dann ${fmt(9486 - 4154)} − ${fmt(3235)} = ${fmt(9486 - 4154 - 3235)}.<br>
+        <strong>In einer Aufgabe (Leo):</strong> die beiden unteren Ziffern zusammenzählen und bis zur oberen ergänzen. Manchmal musst du dir auch 2 merken.
+        <div class="mio-hilfe">${minusGitter(9486, [4154, 3235], 9486 - 4154 - 3235, { merk: true })}${ergaenzenErklaerung(9486, [4154, 3235])}</div>`)}
+      ${karte('Kontrolle mit der Quersumme', `Zähl alle Ziffern vom Ergebnis zusammen. Steht die Quersumme bei der Aufgabe und deine passt nicht, hast du dich verrechnet.<br>
+        ${gross(quersummeText(632894 - 291475))}`)}
+      ${karte('Probe mit Plus', `Ergebnis + untere Zahl = obere Zahl. Damit findest du Fehler und fehlende Ziffern.<br>
+        ${gross(`${fmt(632894 - 291475)} + ${fmt(291475)} = ${fmt(632894)}`)}`)}
+      ${karte('Fachwörter', `<strong>Minuend − Subtrahend = Differenz.</strong> Der Minuend steht oben.<br>
+        „Subtrahiere 40${NNBSP}389 von 312${NNBSP}633“ heißt: ${gross(`312${NNBSP}633 − 40${NNBSP}389`)}<br>
+        „Die Zahl ist um 3${NNBSP}400 kleiner als 18${NNBSP}633“ heißt: ${gross(`18${NNBSP}633 − 3${NNBSP}400`)}<br>
+        Nicht lösbar ist zum Beispiel 26${NNBSP}313 − 45${NNBSP}260: Die untere Zahl ist größer als die obere.`)}
+      ${karte('Mit Geld', `Erst alles zusammenrechnen, dann vom bezahlten Geld abziehen. Komma unter Komma!<br>
+        ${gross(`2,05${NBSP}€ + 1,10${NBSP}€ + 2,85${NBSP}€ = 6,00${NBSP}€`)}<br>${gross(`10,00${NBSP}€ − 6,00${NBSP}€ = 4,00${NBSP}€`)}`)}
+      ${karte('Unterschied', `„Berechne den Unterschied“ heißt: größere Zahl − kleinere Zahl. Die größere Zahl steht oben – egal, welche zuerst genannt wird.<br>
+        ${gross(`${fmt(40075)} km − ${fmt(10920)} km = ${fmt(40075 - 10920)} km`)}`)}
+      ${karte('Größte und kleinste Zahl', `Aus den Ziffern 3, 5, 1, 6 und 2: Für die größte Zahl kommen die großen Ziffern nach vorn, für die kleinste die kleinen. Eine 0 darf nie ganz vorn stehen.<br>
+        ${gross(`${fmt(65321)} − ${fmt(12356)} = ${fmt(65321 - 12356)}`)}`)}
+      <div class="weiter-row minus-weiter"><span class="btn-primary" onclick="Mathe.starteMinusTraining()">Jetzt üben ➜</span></div>
+    `);
+  }
+
   // ---- Tagespensum: Mix aus allen Aufgabenbereichen, keine Sparten-Auswahl durch
   // Max. Pro Bereich merkt sich Storage.getMatheKategorienStats(), wie oft er dort
   // falsch lag (gleiches Karteikarten-Prinzip wie bei den Malfolgen) - dadurch
@@ -3721,7 +4495,8 @@ const Mathe = (function () {
     starteMalfolgenKarten, malfolgenAnzahl: anzahlMalfolgen, karteUmdrehen, bewerteMalfolgenKarte, renderMalfolgenUebersicht,
     renderRechenregelnMenu, zeigeRechenregeln, starteRechenregelnUebung,
     renderFachbegriffeMenu, zeigeFachbegriffe, starteFachbegriffeUebung, starteFerienTraining, malfolgenText, aufbauInfo,
-    starteMioTraining, zeigeMioRegeln, kategorieText,
+    starteMioTraining, zeigeMioRegeln, kategorieText, starteZettelTraining, zeigeZettelRegeln,
+    starteMinusTraining, zeigeMinusRegeln,
     malfolgenKopien, ziehMalfolgenFakten   // für tests/pruefe_lernstand.js (Stapellänge)
   };
 })();

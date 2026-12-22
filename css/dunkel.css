@@ -73,6 +73,16 @@ body.spielbuehne .fth-fertig .fth-titel { color: #8E98B4; }
 body.spielbuehne .fth-stand { color: #FFCB6B; }
 body.spielbuehne .fth-fertig .fth-stand { color: #7CF0A8; }
 body.spielbuehne .fth-alles { color: #7CF0A8; }
+body.spielbuehne .pf-karte { border: 2px solid rgba(255,180,58,.6); box-shadow: 0 4px 14px rgba(0,0,0,.35), 0 0 18px rgba(255,180,58,.12); }
+body.spielbuehne .pf-karte.pf-alle { border-color: rgba(47,191,113,.6); box-shadow: 0 4px 10px rgba(0,0,0,.32); }
+body.spielbuehne .pf-karte .fth-kopf-titel { color: #FFCB6B; }
+body.spielbuehne .pf-karte.pf-alle .fth-kopf-titel { color: #7CF0A8; }
+body.spielbuehne .minus-kontrolle { color: #FFCB6B; }
+body.spielbuehne .mk-pfeil { color: #AEB8D2; }
+body.spielbuehne .mk-box { border-color: rgba(255,255,255,.28); }
+body.spielbuehne .mk-ziel { border-color: #FFB43A; color: #FFCB6B; }
+body.spielbuehne .sr-luecke { border-color: #FFB43A; background: rgba(255,180,58,.18); }
+body.spielbuehne .sr-hinweis { color: #FFCB6B; }
 body.spielbuehne .lw-karte {
   background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.12);
   border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,.32);
@@ -342,3 +352,13 @@ body.spielbuehne .ordnen-ziel.richtig { border-color: #2FBF71; box-shadow: 0 0 1
 body.spielbuehne .ordnen-ziel.falsch { border-color: #E5484D; box-shadow: 0 0 12px rgba(229,72,77,.3); }
 body.spielbuehne .ordnen-platz { color: #FFD58A; }
 body.spielbuehne .ordnen-platz.leer { border-color: rgba(255,255,255,.3); color: rgba(255,255,255,.6); }
+
+/* ---- Tagesplan + Deutsch (22.12.2026) ---- */
+body.spielbuehne .pf-karte .fth-haken { color: rgba(255,255,255,.6); }
+body.spielbuehne .pf-karte .fth-fertig .fth-haken { color: #fff; }
+body.spielbuehne .pf-blatt { border-color: rgba(255,180,58,.55); color: #FFCB6B; }
+body.spielbuehne .dw-luecke { border-bottom-color: #FFB43A; }
+body.spielbuehne .dw-mark, body.spielbuehne .ab-merk { border-bottom-color: #FFB43A; }
+body.spielbuehne .wa-s { color: #7FB2FF; } body.spielbuehne .wa-v { color: #FF8A7A; } body.spielbuehne .wa-a { color: #7CF0A8; }
+body.spielbuehne .ab-karte { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.14); }
+body.spielbuehne .ab-nochmal { background: rgba(255,255,255,.08); color: #E9ECF5; }

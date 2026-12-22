@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-30-1513",
+  "version": "2026-12-22-1257",
   "files": [
     "css/dunkel.css",
     "css/quartett.css",
@@ -190,6 +190,7 @@
     "img/volldampf/talent2.jpg",
     "img/volldampf/vectron.jpg",
     "index.html",
+    "js/abschreiben.js",
     "js/app.js",
     "js/belohnungen.js",
     "js/chat.js",
@@ -256,6 +257,7 @@
     "js/volldampf-modell.js",
     "js/volldampf-ton.js",
     "js/volldampf.js",
+    "js/wortarten-karten.js",
     "js/zenit-bau.js",
     "js/zenit-daten.js",
     "js/zenit-flug.js",

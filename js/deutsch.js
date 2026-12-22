@@ -28,11 +28,23 @@ const Deutsch = (function () {
   // Verstehen" bleibt bewusst als EIGENE Kachel bestehen: es ist strukturell
   // etwas anderes (ein Lesetext mit mehreren Fragen zusammen statt einzelner
   // Quiz-Fragen) und laesst sich nicht einfach in denselben Frage-Pool mischen.
+  // 22.12.2026, Papa: „lasse aber dafür die alten Deutschaufgaben weg“ – die alten Runden (Fälle-Lernseite, Gemischte
+  // Aufgaben) sind nur ausgeblendet, der Code bleibt. true = wieder anzeigen. Lesen & Verstehen und die Grundbegriffe
+  // bleiben (sind keine Aufgabenrunden zum alten Stoff).
+  const ALTE_DEUTSCH_AUFGABEN_ZEIGEN = false;
   function renderMenu() {
-    App.render(App.subMenuHtml('Deutsch – was übst du?', [
-      ...(typeof Grundbegriffe !== 'undefined' ? [Grundbegriffe.menueEintrag('deutsch')] : []),
+    const alte = ALTE_DEUTSCH_AUFGABEN_ZEIGEN ? [
       { icon: 'wortarten', titel: 'Das musst du wissen: Fälle & mehr', onclick: 'Deutsch.zeigeFaelleLernen()' },
-      { icon: 'tagesaufgabe', titel: 'Gemischte Aufgaben üben', onclick: 'Deutsch.starteDeutschUeben()' },
+      { icon: 'tagesaufgabe', titel: 'Gemischte Aufgaben üben', onclick: 'Deutsch.starteDeutschUeben()' }
+    ] : [];
+    App.render(App.subMenuHtml('Deutsch – was übst du?', [
+      // 22.12.2026: Tagesplan-Punkte zuerst (Aufgaben aus Buch S. 48/49 + AH, Wortarten-Karten, Abschreiben)
+      { icon: 'tagesaufgabe', titel: 'Deutsch – deine Aufgaben für heute', onclick: 'Deutsch.startePflicht()' },
+      ...(typeof Wortarten !== 'undefined' ? [{ icon: 'wortarten', titel: 'Wortarten-Karten', onclick: 'Wortarten.starte()' }] : []),
+      ...(typeof Abschreiben !== 'undefined' ? [{ icon: 'rechtschreibung', titel: 'Abschreiben', onclick: 'Abschreiben.starte()' }] : []),
+      { icon: 'lesen', titel: 'So geht’s: Rechtschreibung & Grammatik', onclick: 'Deutsch.zeigeWinterRegeln()' },
+      ...(typeof Grundbegriffe !== 'undefined' ? [Grundbegriffe.menueEintrag('deutsch')] : []),
+      ...alte,
       { icon: 'lesen', titel: 'Lesen & Verstehen', onclick: 'Deutsch.starteLesen()' }
     ]));
   }
@@ -305,7 +317,16 @@ const Deutsch = (function () {
     { grundform: 'warten', formen: { er: { praesens: 'wartet', praeteritum: 'wartete', perfekt: 'hat gewartet' }, wir: { praesens: 'warten', praeteritum: 'warteten', perfekt: 'haben gewartet' } } },
     { grundform: 'begrüßen', formen: { er: { praesens: 'begrüßt', praeteritum: 'begrüßte', perfekt: 'hat begrüßt' }, wir: { praesens: 'begrüßen', praeteritum: 'begrüßten', perfekt: 'haben begrüßt' } } },
     { grundform: 'zeigen', formen: { er: { praesens: 'zeigt', praeteritum: 'zeigte', perfekt: 'hat gezeigt' }, wir: { praesens: 'zeigen', praeteritum: 'zeigten', perfekt: 'haben gezeigt' } } },
-    { grundform: 'wünschen', formen: { er: { praesens: 'wünscht', praeteritum: 'wünschte', perfekt: 'hat gewünscht' }, wir: { praesens: 'wünschen', praeteritum: 'wünschten', perfekt: 'haben gewünscht' } } }
+    { grundform: 'wünschen', formen: { er: { praesens: 'wünscht', praeteritum: 'wünschte', perfekt: 'hat gewünscht' }, wir: { praesens: 'wünschen', praeteritum: 'wünschten', perfekt: 'haben gewünscht' } } },
+    // 22.12.2026: Verben aus SB S. 48 (Zeitformen-Tabelle) und AH „Verben in verschiedenen Zeitformen“
+    { grundform: 'streiten', formen: { er: { praesens: 'streitet', praeteritum: 'stritt', perfekt: 'hat gestritten' }, wir: { praesens: 'streiten', praeteritum: 'stritten', perfekt: 'haben gestritten' } } },
+    { grundform: 'fahren', formen: { er: { praesens: 'fährt', praeteritum: 'fuhr', perfekt: 'ist gefahren' }, wir: { praesens: 'fahren', praeteritum: 'fuhren', perfekt: 'sind gefahren' } } },
+    { grundform: 'gewinnen', formen: { er: { praesens: 'gewinnt', praeteritum: 'gewann', perfekt: 'hat gewonnen' }, wir: { praesens: 'gewinnen', praeteritum: 'gewannen', perfekt: 'haben gewonnen' } } },
+    { grundform: 'fallen', formen: { er: { praesens: 'fällt', praeteritum: 'fiel', perfekt: 'ist gefallen' }, wir: { praesens: 'fallen', praeteritum: 'fielen', perfekt: 'sind gefallen' } } },
+    { grundform: 'üben', formen: { er: { praesens: 'übt', praeteritum: 'übte', perfekt: 'hat geübt' }, wir: { praesens: 'üben', praeteritum: 'übten', perfekt: 'haben geübt' } } },
+    { grundform: 'verpacken', formen: { er: { praesens: 'verpackt', praeteritum: 'verpackte', perfekt: 'hat verpackt' }, wir: { praesens: 'verpacken', praeteritum: 'verpackten', perfekt: 'haben verpackt' } } },
+    { grundform: 'spazieren', formen: { er: { praesens: 'spaziert', praeteritum: 'spazierte', perfekt: 'ist spaziert' }, wir: { praesens: 'spazieren', praeteritum: 'spazierten', perfekt: 'sind spaziert' } } },
+    { grundform: 'starren', formen: { er: { praesens: 'starrt', praeteritum: 'starrte', perfekt: 'hat gestarrt' }, wir: { praesens: 'starren', praeteritum: 'starrten', perfekt: 'haben gestarrt' } } }
   ];
 
   const ZEITFORM_LABEL = { praesens: 'Präsens (Gegenwart)', praeteritum: 'Präteritum (1. Vergangenheit)', perfekt: 'Perfekt (2. Vergangenheit)' };
@@ -1330,6 +1351,425 @@ const Deutsch = (function () {
     App.setLastStarter(starter); starter();
   }
 
+  // ===========================================================================
+  // Deutsch-Pflicht (22.12.2026, Papa: „Das wären die Deutschaufgaben, die Max trainieren soll … die er wieder jeden
+  // Tag einmal durchgehen soll“). Stoff aus dem Sprachbuch S. 48/49 (Wörter mit Sp/sp und St/st, Wörter mit V/v,
+  // „Winterzeit“: Bindewörter) und dem Arbeitsheft (Wörter mit St/st, Sp/sp und V/v, Aufzählungen und Bindewörter,
+  // Verben in verschiedenen Zeitformen, Satzglieder, Wörter mit -ung und pf, „Bist du fit?“).
+  // Auf dem AH-Blatt „Verben in verschiedenen Zeitformen“ waren alle Präteritum-Lücken falsch (Präsens statt
+  // Präteritum) – darum kommt das Präteritum jeden Tag dran. Alle Antworten stehen fest in den Listen (keine
+  // Grammatik-Automatik); nichts aus Max' Heft als Lösung übernommen. Geprüft von tests/pruefe_deutsch_aufgaben.js.
+  // ===========================================================================
+  const luecke = t => t.replace('___', '<span class="dw-luecke"></span>');
+  const fertigerSatz = (t, w) => t.replace('___', `<strong>${w}</strong>`);
+  function mitNeuerVersion(gen) { const f = gen(); f.neueVersion = () => mitNeuerVersion(gen); return f; }
+
+  // ---- Richtig geschrieben? [richtig, falsch, falsch] – Fehler nur an der geübten Stelle (wie AH „Streiche die
+  // fehlerhaften Wörter durch“). Ergänzungen: hier nur anhängen. ----
+  const SCHREIB_GRUPPEN = {
+    v: {
+      regel: '<strong>Merkwörter mit V/v:</strong> Meistens klingt v wie f: <em>der Vater, viel, vier</em>. In manchen Wörtern klingt es wie w: <em>die Vase, die Kurve, der Pullover</em>. Diese Wörter musst du dir merken. Wörter mit <strong>ver-</strong> und <strong>vor-</strong> schreibt man immer mit v.',
+      woerter: [
+        ['die Vase', 'die Pfase', 'die Wase'], ['brav', 'braf', 'braw'], ['vielleicht', 'fielleicht', 'vieleicht'],
+        ['November', 'Nofember', 'Nowember'], ['vollständig', 'follständig', 'volständig'], ['der Vater', 'der Pfater', 'der Fater'],
+        ['die Vorsicht', 'die Forsicht', 'die Worsicht'], ['die Vorfahrt', 'die Forfahrt', 'die Worfahrt'], ['der Verein', 'der Ferein', 'der Werein'],
+        ['die Kurve', 'die Kurwe', 'die Kurfe'], ['der Pullover', 'der Pullower', 'der Pullofer'], ['das Ventil', 'das Wentil', 'das Fentil'],
+        ['der Advent', 'der Adwent', 'der Adfent'], ['violett', 'wiolett', 'fiolett'], ['vierzig', 'fierzig', 'wierzig'],
+        ['voraus', 'foraus', 'vorraus'], ['hervor', 'herfor', 'herwor'], ['bevor', 'befor', 'bewor'], ['verpacken', 'ferpacken', 'werpacken'],
+        ['verbrennen', 'ferbrennen', 'werbrennen'], ['die Verschmutzung', 'die Ferschmutzung', 'die Werschmutzung'], ['der Vogel', 'der Fogel', 'der Wogel'],
+        ['das Klavier', 'das Klawier', 'das Klafier'], ['die Violine', 'die Wioline', 'die Fioline'], ['das Verb', 'das Werb', 'das Ferb']
+      ]
+    },
+    spst: {
+      regel: '<strong>Sp/sp und St/st:</strong> Am Wortanfang sprichst du „schp“ und „scht“, du schreibst aber <strong>sp</strong> und <strong>st</strong>: <em>das Spiel, die Stimme</em>. In der Wortmitte und am Wortende sprichst und schreibst du sp und st: <em>die Knospe, der Ast</em>.',
+      woerter: [
+        ['das Stadion', 'das Schtadion', 'das Stadjon'], ['die Stimme', 'die Schtimme', 'die Stime'], ['stumm', 'schtumm', 'stum'],
+        ['der Spaziergang', 'der Schpaziergang', 'der Spatziergang'], ['spazieren', 'schpazieren', 'spatzieren'], ['die Spur', 'die Schpur', 'die Spuhr'],
+        ['das Spiel', 'das Schpiel', 'das Spil'], ['streiten', 'schtreiten', 'schdreiten'], ['der Stoff', 'der Schtoff', 'der Stof'],
+        ['die Knospe', 'die Knoschpe', 'die Knosbe'], ['die Elster', 'die Elschter', 'die Elsder'], ['listig', 'lischtig', 'listich'],
+        ['knistern', 'knischtern', 'knisdern'], ['der Ast', 'der Ascht', 'der Asd'], ['das Beispiel', 'das Beischpiel', 'das Beispil'],
+        ['spät', 'schpät', 'spet'], ['stark', 'schtark', 'starck'], ['die Angst', 'die Angscht', 'die Ankst'], ['der Sport', 'der Schport', 'der Sbort'],
+        ['starren', 'schtarren', 'sdarren']
+      ]
+    },
+    pf: {
+      regel: '<strong>pf oder f?</strong> Sprich das Wort langsam und deutlich, dann hörst du das p: <em>Pf-lau-me, Ap-fel</em>. Bei f hörst du kein p: <em>der Fisch, der Ofen</em>.',
+      woerter: [
+        ['die Pflaume', 'die Flaume', 'die Plaume'], ['der Pfirsich', 'der Firsich', 'der Pfirsisch'], ['das Pferd', 'das Ferd', 'das Pfert'],
+        ['der Tropfen', 'der Trofen', 'der Troppen'], ['der Kopf', 'der Kof', 'der Kopp'], ['der Apfel', 'der Afel', 'der Appel'],
+        ['die Pflanze', 'die Flanze', 'die Planze'], ['das Pflaster', 'das Flaster', 'das Plaster'], ['hüpfen', 'hüfen', 'hüppen'], ['der Topf', 'der Tof', 'der Topp']
+      ]
+    }
+  };
+  function genSchreibweiseFrage() {
+    const gruppe = pickN(['v', 'v', 'spst', 'spst', 'pf'], 1)[0];
+    const g = SCHREIB_GRUPPEN[gruppe];
+    const w = pickRot('dw_schreib_' + gruppe, g.woerter, x => x[0])[0];
+    const optionen = shuffle(w.slice());
+    const bsp = pickN(g.woerter.filter(x => x !== w), 1)[0];
+    return {
+      typ: 'mc', frage: 'Welches Wort ist <strong>richtig</strong> geschrieben?', optionen, richtigIndex: optionen.indexOf(w[0]),
+      verlaufText: 'Richtig geschrieben: ' + w.join(' / '),
+      hilfe: `${g.regel}<br>Beispiel: richtig ist <strong>${bsp[0]}</strong>, nicht ${bsp[1]}.`
+    };
+  }
+
+  // ---- Wie klingt das V? (SB S. 49 Nr. 1: die sieben Wörter, in denen V/v wie w klingt) ----
+  const V_WIE_W = ['die Vase', 'das Ventil', 'das Verb', 'die Kurve', 'der Pullover', 'der Advent', 'violett', 'das Klavier', 'die Violine', 'der Vulkan', 'der November', 'das Video', 'der Vampir', 'die Olive'];
+  const V_WIE_F = ['der Vater', 'der Vogel', 'viel', 'vier', 'vielleicht', 'der Verein', 'verpacken', 'die Vorfahrt', 'die Vorsicht', 'voraus', 'brav', 'bevor', 'hervor', 'voll', 'vergessen', 'das Volk'];
+  const V_KLANG_OPTIONEN = ['wie f – wie bei „Vater“', 'wie w – wie bei „Vase“'];
+  function genVKlangFrage() {
+    const wieW = Math.random() < 0.5;
+    const wort = pickRot(wieW ? 'dw_vklang_w' : 'dw_vklang_f', wieW ? V_WIE_W : V_WIE_F, x => x)[0];
+    return {
+      typ: 'mc', frage: `Sprich das Wort laut. Wie klingt das <strong>V/v</strong>?<br><span class="dw-wort">${wort}</span>`,
+      optionen: V_KLANG_OPTIONEN.slice(), richtigIndex: wieW ? 1 : 0, verlaufText: 'Wie klingt das V in: ' + wort,
+      hilfe: '<strong>V/v klingt meistens wie f:</strong> der Vater, der Vogel, viel. <strong>Wie w</strong> klingt es nur in einigen Wörtern, die aus anderen Sprachen kommen: die Vase, die Kurve, der Pullover, das Ventil, das Verb, der Advent, violett.'
+    };
+  }
+
+  // ---- vor- oder ver-? (SB S. 49 Nr. 3) – jeder Satz passt nur mit einer Vorsilbe ----
+  const VOR_VER = [
+    ['Max darf in der Schule ein Gedicht ___tragen.', 'vor'], ['Nach dem Streit ___tragen sich die beiden wieder.', 'ver'],
+    ['Im großen Wald haben wir uns ___laufen.', 'ver'], ['Wir ___packen das Geschenk in buntes Papier.', 'ver'],
+    ['Das alte Auto ___braucht viel Benzin.', 'ver'], ['Im Kamin ___brennt das Holz.', 'ver'],
+    ['Ohne Karte haben wir uns in der Stadt ___fahren.', 'ver'], ['Das Taxi soll direkt vor das Hotel ___fahren.', 'vor'],
+    ['Opa will uns eine Geschichte ___lesen.', 'vor'], ['Kannst du mir das neue Lied ___singen?', 'vor'],
+    ['Der Zauberer will uns einen Trick ___führen.', 'vor'], ['Ich habe meinen Schlüssel ___loren.', 'ver'],
+    ['Pass auf, dass du die Milch nicht ___schüttest.', 'ver'], ['Papa hat mir einen Ausflug ___sprochen.', 'ver'],
+    ['Nach den Ferien wird Klara in die 5. Klasse ___setzt.', 'ver'], ['Leo zeigt uns die Übung. Er will sie uns ___machen.', 'vor']
+  ];
+  function genVorVerFrage() {
+    const e = pickRot('dw_vorver', VOR_VER, x => x[0])[0];
+    const bsp = pickN(VOR_VER.filter(x => x[1] === e[1] && x !== e), 1)[0];
+    return {
+      typ: 'mc', frage: `Was passt: <strong>vor</strong> oder <strong>ver</strong>?<br>${luecke(e[0])}`, optionen: ['vor', 'ver'], richtigIndex: e[1] === 'vor' ? 0 : 1,
+      verlaufText: 'vor oder ver: ' + e[0],
+      hilfe: `Setz beide ein und lies den Satz laut: Nur eins ergibt einen Sinn. <strong>vor</strong>tragen = vor anderen sprechen, <strong>ver</strong>tragen = sich wieder gut verstehen. Beide schreibt man mit <strong>v</strong>.<br>Beispiel: ${bsp[0].replace('___', '<strong>' + bsp[1] + '</strong>')}`
+    };
+  }
+
+  // ---- Substantive mit -ung (SB S. 49 Nr. 4, AH „Wörter mit -ung und pf“) ----
+  const UNG = [
+    ['verpacken', 'Verpackung'], ['versetzen', 'Versetzung'], ['verschmutzen', 'Verschmutzung'], ['erfinden', 'Erfindung'], ['erzählen', 'Erzählung'],
+    ['erwarten', 'Erwartung'], ['verletzen', 'Verletzung'], ['erkranken', 'Erkrankung'], ['verbrennen', 'Verbrennung'], ['versenken', 'Versenkung'],
+    ['wohnen', 'Wohnung'], ['zeichnen', 'Zeichnung'], ['rechnen', 'Rechnung'], ['warnen', 'Warnung'], ['landen', 'Landung'], ['üben', 'Übung'],
+    ['öffnen', 'Öffnung'], ['heizen', 'Heizung'], ['kreuzen', 'Kreuzung'], ['hoffen', 'Hoffnung'], ['entdecken', 'Entdeckung'], ['bewegen', 'Bewegung'],
+    ['lösen', 'Lösung'], ['prüfen', 'Prüfung'], ['erklären', 'Erklärung'], ['einladen', 'Einladung'], ['beobachten', 'Beobachtung']
+  ];
+  function genUngFrage() {
+    const e = pickRot('dw_ung', UNG, x => x[0])[0];
+    const bsp = pickN(UNG.filter(x => x !== e), 1)[0];
+    return {
+      typ: 'text', frage: `Bilde aus dem Verb ein Substantiv mit <strong>-ung</strong>. Schreibe es mit Artikel:<br><span class="dw-wort">${e[0]}</span>`,
+      antwort: 'die ' + e[1], antwortAlternativen: ['Die ' + e[1]], grossKleinPruefen: true, verlaufText: 'Substantiv mit -ung aus: ' + e[0],
+      hilfe: `Aus vielen Verben werden mit <strong>-ung</strong> Substantive. Substantive schreibt man <strong>groß</strong>, und alle Wörter mit -ung haben den Artikel <strong>die</strong>.<br>Beispiel: ${bsp[0]} → <strong>die ${bsp[1]}</strong>`
+    };
+  }
+
+  // ---- F oder Pf? (AH „Wörter mit -ung und pf“ Nr. 3) – [Wort mit Lücke __, richtige Buchstaben] ----
+  const PF_F = [
+    ['die __laume', 'Pf'], ['der __irsich', 'Pf'], ['das __erd', 'Pf'], ['die __lanze', 'Pf'], ['das __laster', 'Pf'], ['die __anne', 'Pf'],
+    ['die __ote', 'Pf'], ['die __ütze', 'Pf'], ['der __effer', 'Pf'], ['der __au', 'Pf'],
+    ['der __isch', 'F'], ['die __ahne', 'F'], ['die __eder', 'F'], ['der __uchs', 'F'], ['das __enster', 'F'], ['die __arbe', 'F'],
+    ['der __rosch', 'F'], ['die __lasche', 'F'], ['der __lügel', 'F'], ['das __eld', 'F'],
+    ['der Tro__en', 'pf'], ['der Ko__', 'pf'], ['der A__el', 'pf'], ['der To__', 'pf'], ['der Zo__', 'pf'], ['hü__en', 'pf'], ['klo__en', 'pf'],
+    ['der O__en', 'f'], ['der Ha__en', 'f'], ['der Brie__', 'f'], ['der Schla__', 'f'], ['der Ho__', 'f'], ['die Sei__e', 'f'], ['der Hu__', 'f']
+  ];
+  function genPfFFrage() {
+    const e = pickRot('dw_pff', PF_F, x => x[0])[0];
+    const gross = e[1][0] === e[1][0].toUpperCase();
+    const optionen = gross ? ['F', 'Pf'] : ['f', 'pf'];
+    const bsp = pickN(PF_F.filter(x => x !== e && x[1].toLowerCase() !== e[1].toLowerCase()), 1)[0];
+    return {
+      typ: 'mc', frage: `Was fehlt: <strong>${optionen[0]}</strong> oder <strong>${optionen[1]}</strong>?<br><span class="dw-wort">${e[0].replace('__', '<span class="dw-luecke dw-luecke-klein"></span>')}</span>`,
+      optionen, richtigIndex: optionen.indexOf(e[1]), verlaufText: 'F oder Pf: ' + e[0],
+      hilfe: `${SCHREIB_GRUPPEN.pf.regel}<br>Beispiel: <strong>${bsp[0].replace('__', bsp[1])}</strong>`
+    };
+  }
+
+  // ---- Buchstabensalat (AH „Wörter mit St/st, Sp/sp und V/v“ Nr. 1): erster Buchstabe bleibt vorn ----
+  const SPST_SALAT = ['Angst', 'streiten', 'stark', 'spielen', 'spät', 'Spaß', 'Stadion', 'Stimme', 'Stoff', 'Spur', 'Spiel', 'Knospe',
+    'Elster', 'starten', 'stumm', 'Sport', 'Stern', 'Stiefel', 'Spinne', 'sparen', 'Ast', 'listig'];
+  function buchstabenSalat(wort) {
+    const rest = wort.slice(1).split('');
+    for (let v = 0; v < 30; v++) {
+      const s = wort[0] + shuffle(rest).join('');
+      if (s !== wort) return s;
+    }
+    return wort[0] + rest.reverse().join('');
+  }
+  function genSpStSalatFrage() {
+    const wort = pickRot('dw_salat', SPST_SALAT, x => x)[0];
+    const salat = buchstabenSalat(wort);
+    const anfang = wort.slice(0, /^(sp|st)/i.test(wort) ? 2 : 1);
+    return {
+      typ: 'text', frage: `Ordne die Buchstaben zu einem Wort mit <strong>sp</strong> oder <strong>st</strong>. Der erste Buchstabe stimmt schon:<br><span class="dw-salat">${salat.split('').join(' ')}</span>`,
+      antwort: wort, verlaufText: 'Buchstabensalat: ' + salat,
+      hilfe: `Das Wort hat ${wort.length} Buchstaben und fängt so an: <strong>${anfang}…</strong><br>${SCHREIB_GRUPPEN.spst.regel}`
+    };
+  }
+
+  // ---- Trennen nach Sprechsilben (SB S. 48 Nr. 4: Kas-ten, hus-ten, Os-ten) ----
+  const TRENNEN = ['Kas-ten', 'hus-ten', 'pus-ten', 'prus-ten', 'Os-ten', 'ros-ten', 'kos-ten', 'Kis-te', 'Fens-ter', 'Schwes-ter', 'Wes-te',
+    'Mus-ter', 'Els-ter', 'Knos-pe', 'Wes-pe', 'Kas-per', 'lis-tig', 'knis-tern', 'ges-tern', 'bas-teln', 'Pflas-ter', 'flüs-tern',
+    'Stim-me', 'star-ten', 'strei-ten', 'spie-len', 'Spu-ren', 'Stie-fel', 'Spin-ne', 'spa-zie-ren', 'Sta-di-on'];
+  function trennVarianten(getrennt) {
+    let v = [''];
+    getrennt.split('-').forEach((teil, i) => {
+      v = i === 0 ? [teil] : v.flatMap(a => ['-', ' -', '- ', ' - '].map(s => a + s + teil));
+    });
+    return v;
+  }
+  function genTrennenFrage() {
+    const t = pickRot('dw_trennen', TRENNEN, x => x)[0];
+    const mitte = /s-[tp]/i.test(t);
+    const bsp = pickN(TRENNEN.filter(x => x !== t && /s-[tp]/i.test(x) === mitte), 1)[0];
+    return {
+      typ: 'text', frage: `Trenne das Wort nach Sprechsilben. Schreibe einen Strich <strong>-</strong> zwischen die Silben:<br><span class="dw-wort">${t.replace(/-/g, '')}</span>`,
+      antwort: t, antwortAlternativen: trennVarianten(t).filter(x => x !== t), verlaufText: 'Trennen: ' + t.replace(/-/g, ''),
+      hilfe: `Sprich langsam und klatsche bei jeder Silbe. <strong>st</strong> und <strong>sp</strong> in der Wortmitte werden getrennt: <em>hus-ten, Knos-pe</em>. Am Wortanfang bleiben sie zusammen: <em>Stim-me, spie-len</em>.<br>Beispiel: <strong>${bsp}</strong>`
+    };
+  }
+
+  // ---- Bindewörter weil, denn, damit (SB „Winterzeit“, AH „Aufzählungen und Bindewörter“) ----
+  // denn: danach Verb an 2. Stelle; weil: Grund, Verb am Ende; damit: Ziel/Zweck, Verb am Ende. „da“ (= weil) bewusst
+  // nicht als Auswahl, sonst wären weil-Sätze doppelt richtig.
+  const BINDEWORT = [
+    ['Karam wünscht sich Schnee, ___ er möchte einen Schneemann bauen.', 'denn'], ['Wir ziehen dicke Jacken an, ___ es ist sehr kalt.', 'denn'],
+    ['Tim freut sich, ___ morgen beginnen die Ferien.', 'denn'], ['Die Straße ist glatt, ___ es hat in der Nacht gefroren.', 'denn'],
+    ['Karam bringt eine Möhre, ___ die Nase fehlt noch.', 'denn'], ['Lisa bleibt heute zu Hause, ___ sie hat Husten.', 'denn'],
+    ['Paul wünscht sich ein Abenteuerbuch, ___ er gerne liest.', 'weil'], ['Anne rollt große Schneebälle, ___ sie einen Schneemann bauen will.', 'weil'],
+    ['Die Kinder bleiben drinnen, ___ es draußen stürmt.', 'weil'], ['Lena trinkt heißen Tee, ___ ihr kalt ist.', 'weil'],
+    ['Der Teich ist zugefroren, ___ es so kalt war.', 'weil'], ['Opa geht langsam, ___ der Weg sehr glatt ist.', 'weil'],
+    ['Karl holt seine alte Mütze, ___ der Schneemann nicht friert.', 'damit'], ['Wir ziehen Handschuhe an, ___ unsere Finger warm bleiben.', 'damit'],
+    ['Mama streut Salz auf den Weg, ___ niemand ausrutscht.', 'damit'], ['Alina übt jeden Tag Schlagzeug, ___ sie im Konzert keine Fehler macht.', 'damit'],
+    ['Ich stelle mir den Wecker, ___ ich nicht verschlafe.', 'damit'], ['Wir füttern die Vögel, ___ sie im Winter nicht hungern.', 'damit']
+  ];
+  const BINDEWORT_REGEL = '<strong>denn</strong> – danach steht das Verb an zweiter Stelle: <em>…, denn es <u>ist</u> kalt.</em><br><strong>weil</strong> – sagt den Grund, das Verb steht am Ende: <em>…, weil es kalt <u>ist</u>.</em><br><strong>damit</strong> – sagt das Ziel (Wozu?), das Verb steht am Ende: <em>…, damit wir nicht <u>frieren</u>.</em><br>Vor weil, denn und damit steht ein <strong>Komma</strong>.';
+  function genBindewortFrage() {
+    const e = pickRot('dw_bindewort', BINDEWORT, x => x[0])[0];
+    const optionen = ['weil', 'denn', 'damit'];
+    const bsp = pickN(BINDEWORT.filter(x => x[1] === e[1] && x !== e), 1)[0];
+    return {
+      typ: 'mc', frage: `Welches Bindewort passt?<br>${luecke(e[0])}`, optionen, richtigIndex: optionen.indexOf(e[1]), verlaufText: 'Bindewort: ' + e[0],
+      hilfe: `${BINDEWORT_REGEL}<br>Beispiel: ${fertigerSatz(bsp[0], bsp[1])}`
+    };
+  }
+
+  // ---- Kommas (MERKE DIR im SB: „Bei einer Aufzählung steht zwischen Wörtern und Wortgruppen ein Komma.“ Kein Komma
+  // vor und/oder) – drei Fassungen desselben Satzes, eine ist richtig ----
+  const AUFZAEHLUNG = [
+    { satz: 'Im Winter brauchen alle warme {L}.', w: ['Mützen', 'Jacken', 'Schals', 'Handschuhe', 'Socken'], und: 'und' },
+    { satz: 'Die Kinder können im Skilager {L} ausleihen.', w: ['Schlitten', 'Skier', 'Snowboards', 'Helme'], und: 'und' },
+    { satz: 'Zum Abendbrot gibt es Pizza mit {L}.', w: ['Käse', 'Salami', 'Tomaten', 'Pilzen', 'Schinken'], und: 'und' },
+    { satz: 'Am Abend können die Kinder {L} spielen.', w: ['Billard', 'Skat', 'Kicker', 'Tischtennis', 'Schach'], und: 'oder' },
+    { satz: 'Im Advent backen wir {L}.', w: ['Plätzchen', 'Lebkuchen', 'Makronen', 'Stollen'], und: 'und' },
+    { satz: 'Im Wald leben {L}.', w: ['Rehe', 'Füchse', 'Eichhörnchen', 'Wildschweine', 'Igel'], und: 'und' },
+    { satz: 'Am Weihnachtsbaum hängen {L}.', w: ['Kugeln', 'Sterne', 'Lichter', 'Engel'], und: 'und' },
+    { satz: 'Zu Weihnachten wünsche ich mir {L}.', w: ['ein Buch', 'einen Ball', 'neue Stifte', 'ein Spiel'], und: 'oder' }
+  ];
+  const KOMMA_REGEL = '<strong>Merke:</strong> Bei einer Aufzählung steht zwischen den Wörtern und Wortgruppen ein <strong>Komma</strong>. Vor <strong>und</strong> und <strong>oder</strong> steht kein Komma. Vor <strong>weil</strong>, <strong>denn</strong> und <strong>damit</strong> steht ein Komma.';
+  function kommaFassungen() {
+    if (Math.random() < 0.65) {
+      const a = pickRot('dw_aufzaehlung', AUFZAEHLUNG, x => x.satz)[0];
+      const w = pickN(a.w, Math.random() < 0.5 ? 3 : 4);
+      const letztes = w[w.length - 1], vorne = w.slice(0, -1);
+      const bau = liste => a.satz.replace('{L}', liste);
+      const richtig = bau(`${vorne.join(', ')} ${a.und} ${letztes}`);
+      const vorUnd = bau(`${vorne.join(', ')}, ${a.und} ${letztes}`);
+      const ohne = bau(vorne.length === 2 ? `${vorne.join(' ')} ${a.und} ${letztes}` : `${vorne[0]}, ${vorne.slice(1).join(' ')} ${a.und} ${letztes}`);
+      return { richtig, falsch: [vorUnd, ohne], art: 'Aufzählung' };
+    }
+    const e = pickN(BINDEWORT, 1)[0];
+    const [links, rechts] = e[0].split(', ___ ');
+    return { richtig: `${links}, ${e[1]} ${rechts}`, falsch: [`${links} ${e[1]} ${rechts}`, `${links} ${e[1]}, ${rechts}`], art: 'Bindewort' };
+  }
+  function genKommaFrage() {
+    const k = kommaFassungen();
+    const optionen = shuffle([k.richtig].concat(k.falsch));
+    return {
+      typ: 'mc', frage: 'Welcher Satz ist <strong>richtig</strong>? Achte auf die Kommas.', optionen, richtigIndex: optionen.indexOf(k.richtig),
+      optionenLang: true, verlaufText: 'Komma: ' + k.richtig, hilfe: KOMMA_REGEL
+    };
+  }
+
+  // ---- Präteritum einsetzen (AH „Verben in verschiedenen Zeitformen“ Nr. 1 + SB S. 48 Text) – [Satz, Grundform, Präteritum] ----
+  const PRAETERITUM = [
+    ['Voller Freude ___ die Klasse 4a ins Skilager.', 'starten', 'startete'], ['Viele Schüler ___ zum ersten Mal auf Langlaufskiern.', 'stehen', 'standen'],
+    ['Nach einem anstrengenden Tag ___ alle abends müde ins Bett.', 'fallen', 'fielen'], ['Der Skilehrer ___ ihnen die Laufgrundschritte.', 'zeigen', 'zeigte'],
+    ['Alle ___ eifrig und hatten viel Spaß.', 'üben', 'übten'], ['Alle übten eifrig und ___ viel Spaß.', 'haben', 'hatten'],
+    ['Schon nach zwei Tagen ___ viele sicher.', 'fahren', 'fuhren'], ['Am letzten Tag ___ die Schüler zum Nachtrodeln.', 'gehen', 'gingen'],
+    ['Das Einzelrennen der Mädchen ___ Mia.', 'gewinnen', 'gewann'], ['Bei den Jungen ___ mit knappem Vorsprung Karl.', 'siegen', 'siegte'],
+    ['Zwei Elstern ___ sich hoch oben in den Ästen.', 'streiten', 'stritten'], ['Kaspar ___ mit seinem Opa durch den Wald.', 'spazieren', 'spazierte'],
+    ['Plötzlich ___ etwas im Dickicht.', 'knistern', 'knisterte'], ['Beide ___ stumm dorthin.', 'starren', 'starrten'],
+    ['Dann ___ sie fröhliche Stimmen.', 'hören', 'hörten'], ['Die Kinder ___ einen großen Schneemann.', 'bauen', 'bauten'],
+    ['Lisa ___ einen Schneeball.', 'werfen', 'warf'], ['Oma ___ uns eine spannende Geschichte.', 'erzählen', 'erzählte'],
+    ['Nach dem Rodeln ___ wir heißen Kakao.', 'trinken', 'tranken'], ['Ich ___ meiner Oma einen Brief.', 'schreiben', 'schrieb'],
+    ['Max ___ mit dem Schlitten den Berg hinunter.', 'fahren', 'fuhr'], ['Es ___ die ganze Nacht.', 'schneien', 'schneite'],
+    ['Ben ___ seiner kleinen Schwester.', 'helfen', 'half'], ['Ein Vogel ___ auf den Ast.', 'fliegen', 'flog'],
+    ['Die Sonne ___ hell auf den Schnee.', 'scheinen', 'schien'], ['Wir ___ das Geschenk in buntes Papier.', 'verpacken', 'verpackten'],
+    ['Im Kamin ___ ein warmes Feuer.', 'brennen', 'brannte'], ['Wir ___ lange auf den Bus.', 'warten', 'warteten'],
+    ['Die Mannschaft ___ das Spiel knapp.', 'verlieren', 'verlor'], ['Leo ___ sich über sein Geschenk.', 'freuen', 'freute']
+  ];
+  function genPraeteritumFrage() {
+    const e = pickRot('dw_praeteritum', PRAETERITUM, x => x[0])[0];
+    const bsp = pickN(PRAETERITUM.filter(x => x[1] !== e[1]), 1)[0];
+    return {
+      typ: 'text', frage: `Setze das Verb im <strong>Präteritum</strong> ein:<br>${luecke(e[0])} <em>(${e[1]})</em>`,
+      antwort: e[2], verlaufText: `Präteritum (${e[1]}): ${e[0]}`,
+      hilfe: `Das <strong>Präteritum</strong> ist die 1. Vergangenheit – so schreibt man Geschichten: <em>er geht → er ging, sie zeigt → sie zeigte</em>. Es ist nur ein Wort. Schau, ob einer oder mehrere etwas tun: <em>Mia gewann – die Schüler standen</em>.<br>Beispiel: ${fertigerSatz(bsp[0], bsp[2])} <em>(${bsp[1]})</em>`
+    };
+  }
+
+  // ---- Zeitform erkennen (AH „Bist du fit?“ – Disko im Märchenwald) ----
+  const ZEITFORM_SAETZE = [
+    ['König Drosselbart hat zum Tanz in sein Schloss geladen.', 'Perfekt'], ['Alle haben die Einladungen erhalten.', 'Perfekt'],
+    ['Hänsel und Gretel haben Brüderchen und Schwesterchen abgeholt.', 'Perfekt'], ['Schneewittchen bringt die sieben Zwerge mit.', 'Präsens'],
+    ['Heute Abend spielen die Bremer Stadtmusikanten in der Disko.', 'Präsens'], ['Im letzten Jahr rappte und sang der gestiefelte Kater für alle.', 'Präteritum'],
+    ['Die Kinder fuhren mit dem Schlitten.', 'Präteritum'], ['Es hat die ganze Nacht geschneit.', 'Perfekt'], ['Wir bauen einen Schneemann.', 'Präsens'],
+    ['Oma erzählte eine Geschichte.', 'Präteritum'], ['Die Elstern streiten sich.', 'Präsens'], ['Die Elstern stritten sich.', 'Präteritum'],
+    ['Die Elstern haben sich gestritten.', 'Perfekt'], ['Kaspar ist mit Opa spazieren gegangen.', 'Perfekt'], ['Plötzlich knisterte etwas im Dickicht.', 'Präteritum'],
+    ['Mia gewinnt das Rennen.', 'Präsens'], ['Karl siegte mit knappem Vorsprung.', 'Präteritum'], ['Der Wetterbericht hat viel Schnee vorausgesagt.', 'Perfekt'],
+    ['Viele Schüler standen zum ersten Mal auf Skiern.', 'Präteritum'], ['Der Skilehrer zeigt ihnen die ersten Schritte.', 'Präsens']
+  ];
+  const ZEITFORM_REGEL = '<strong>Präsens</strong> – es passiert jetzt: <em>er spielt</em>.<br><strong>Präteritum</strong> – 1. Vergangenheit, ein Wort: <em>er spielte, er ging</em>.<br><strong>Perfekt</strong> – 2. Vergangenheit, zwei Teile: <em>er hat gespielt, er ist gegangen</em>.';
+  function genZeitformErkennenFrage() {
+    const e = pickRot('dw_zeitform', ZEITFORM_SAETZE, x => x[0])[0];
+    const optionen = ['Präsens', 'Präteritum', 'Perfekt'];
+    return {
+      typ: 'mc', frage: `In welcher <strong>Zeitform</strong> steht der Satz?<br><span class="dw-satz">${e[0]}</span>`, optionen, richtigIndex: optionen.indexOf(e[1]),
+      verlaufText: 'Zeitform: ' + e[0], hilfe: ZEITFORM_REGEL
+    };
+  }
+
+  // ---- Satzglieder (AH „Satzglieder“: Subjekt Wer? Was? – Prädikat Was tut? – Satzergänzungen Wem? Wen? Was?) ----
+  // Teile [Text, Rolle]: S Subjekt, P Prädikat, D Ergänzung „Wem?“, A Ergänzung „Wen oder was?“
+  const SATZGLIED_SAETZE = [
+    [['Jonas', 'S'], ['schreibt', 'P'], ['dem besten Freund', 'D'], ['eine E-Mail', 'A']], [['Anna', 'S'], ['erzählt', 'P'], ['der Oma', 'D'], ['ein spannendes Erlebnis', 'A']],
+    [['Der Fußball', 'S'], ['trifft', 'P'], ['den Pfosten', 'A']], [['Ayla', 'S'], ['braucht', 'P'], ['ihr Fahrrad', 'A']], [['Fabian', 'S'], ['entdeckt', 'P'], ['einen Igel', 'A']],
+    [['Der Lehrer', 'S'], ['hilft', 'P'], ['den Kindern', 'D']], [['Die Schüler', 'S'], ['zeigen', 'P'], ['den Eltern', 'D'], ['ihre Bilder', 'A']],
+    [['Mama', 'S'], ['backt', 'P'], ['einen Kuchen', 'A']], [['Der Hund', 'S'], ['bringt', 'P'], ['dem Jungen', 'D'], ['den Ball', 'A']],
+    [['Die Kinder', 'S'], ['bauen', 'P'], ['einen Schneemann', 'A']], [['Opa', 'S'], ['schenkt', 'P'], ['seiner Enkelin', 'D'], ['ein Buch', 'A']],
+    [['Kaspar', 'S'], ['sucht', 'P'], ['Spuren', 'A']], [['Lena', 'S'], ['gibt', 'P'], ['ihrer Freundin', 'D'], ['einen Stift', 'A']],
+    [['Der Schnee', 'S'], ['glitzert', 'P']], [['Die Elstern', 'S'], ['streiten', 'P']], [['Der Förster', 'S'], ['beobachtet', 'P'], ['einen Fuchs', 'A']],
+    [['Die Sonne', 'S'], ['wärmt', 'P'], ['die Erde', 'A']], [['Der Skilehrer', 'S'], ['hilft', 'P'], ['dem Mädchen', 'D']]
+  ];
+  const SATZGLIED_OPTIONEN = ['Subjekt (Wer? Was?)', 'Prädikat (Was tut …?)', 'Satzergänzung (Wem? Wen? Was?)'];
+  function satzMitTeil(satz, idx) {
+    return satz.map((t, i) => i === idx ? `<mark class="dw-mark">${t[0]}</mark>` : t[0]).join(' ') + '.';
+  }
+  function satzgliedBeispiel() {
+    const s = SATZGLIED_SAETZE[0];
+    return `<strong>Beispiel:</strong> ${s.map(t => t[0]).join(' ')}.<br>Wer schreibt? → <strong>Jonas</strong> (Subjekt). Was tut Jonas? → <strong>schreibt</strong> (Prädikat).<br>Wem schreibt er? → <strong>dem besten Freund</strong>. Wen oder was schreibt er? → <strong>eine E-Mail</strong> (Satzergänzungen).`;
+  }
+  function genSatzgliedBestimmenFrage() {
+    const s = pickRot('dw_satzglied', SATZGLIED_SAETZE, x => x.map(t => t[0]).join(' '))[0];
+    const idx = Math.floor(Math.random() * s.length);
+    const rolle = s[idx][1];
+    return {
+      typ: 'mc', frage: `Welches Satzglied ist markiert?<br><span class="dw-satz">${satzMitTeil(s, idx)}</span>`, optionen: SATZGLIED_OPTIONEN.slice(),
+      richtigIndex: rolle === 'S' ? 0 : rolle === 'P' ? 1 : 2, optionenLang: true, verlaufText: `Satzglied „${s[idx][0]}“ in: ${s.map(t => t[0]).join(' ')}`,
+      hilfe: satzgliedBeispiel()
+    };
+  }
+  function genErgaenzungFrage() {
+    const s = pickRot('dw_ergaenzung', SATZGLIED_SAETZE.filter(x => x.some(t => t[1] === 'D' || t[1] === 'A')), x => x.map(t => t[0]).join(' '))[0];
+    const kandidaten = s.map((t, i) => i).filter(i => s[i][1] === 'D' || s[i][1] === 'A');
+    const idx = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+    const optionen = ['Wem?', 'Wen oder was?'];
+    return {
+      typ: 'mc', frage: `Mit welcher Frage findest du das markierte Satzglied?<br><span class="dw-satz">${satzMitTeil(s, idx)}</span>`, optionen,
+      richtigIndex: s[idx][1] === 'D' ? 0 : 1, verlaufText: `Frage nach „${s[idx][0]}“ in: ${s.map(t => t[0]).join(' ')}`,
+      hilfe: `Setz die Frage in den Satz ein und probiere beide aus.<br>${satzgliedBeispiel()}`
+    };
+  }
+
+  // ---- Satz bilden (AH „Satzglieder“ Nr. 1): Satzglied in der richtigen Form einsetzen ----
+  const SATZ_BILDEN = [
+    { s: 'Franz liest ___ eine lustige Geschichte vor.', w: 'der kleine Bruder', f: ['dem kleinen Bruder', 'seinem kleinen Bruder'], frage: 'Wem?' },
+    { s: 'Jonas schreibt ___ eine E-Mail.', w: 'der beste Freund', f: ['dem besten Freund', 'seinem besten Freund'], frage: 'Wem?' },
+    { s: 'Anna erzählt ___ ein spannendes Erlebnis.', w: 'die Oma', f: ['der Oma', 'ihrer Oma'], frage: 'Wem?' },
+    { s: 'Der Fußball trifft ___.', w: 'der Pfosten', f: ['den Pfosten'], frage: 'Wen oder was?' },
+    { s: 'Der Lehrer hilft ___ bei der Arbeit.', w: 'die Kinder', f: ['den Kindern'], frage: 'Wem?' },
+    { s: 'Die Schüler zeigen ___ ihre Bilder.', w: 'die Eltern', f: ['den Eltern', 'ihren Eltern'], frage: 'Wem?' },
+    { s: 'Mama backt ___.', w: 'ein großer Kuchen', f: ['einen großen Kuchen'], frage: 'Wen oder was?' },
+    { s: 'Opa schenkt ___ ein Buch.', w: 'das kleine Mädchen', f: ['dem kleinen Mädchen'], frage: 'Wem?' },
+    { s: 'Der Förster beobachtet ___.', w: 'der schlaue Fuchs', f: ['den schlauen Fuchs'], frage: 'Wen oder was?' },
+    { s: 'Die Kinder bauen ___.', w: 'ein großer Schneemann', f: ['einen großen Schneemann'], frage: 'Wen oder was?' },
+    { s: 'Der Hund bringt ___ den Ball.', w: 'der Junge', f: ['dem Jungen'], frage: 'Wem?' },
+    { s: 'Wir helfen ___ beim Tragen.', w: 'die alte Frau', f: ['der alten Frau'], frage: 'Wem?' }
+  ];
+  function genSatzBildenFrage() {
+    const e = pickRot('dw_satzbilden', SATZ_BILDEN, x => x.s)[0];
+    const bsp = pickN(SATZ_BILDEN.filter(x => x !== e && x.frage === e.frage), 1)[0];
+    return {
+      typ: 'text', frage: `Setze das Satzglied in der richtigen Form ein:<br>${luecke(e.s)} <em>(${e.w})</em>`,
+      antwort: e.f[0], antwortAlternativen: e.f.slice(1), verlaufText: `Satzglied einsetzen (${e.w}): ${e.s}`,
+      hilfe: `Frag nach dem Satzglied: <strong>Wem?</strong> → dem, der, den Kindern. <strong>Wen oder was?</strong> → den, die, das.<br>Hier fragst du: <strong>${e.frage}</strong><br>Beispiel: ${fertigerSatz(bsp.s, bsp.f[0])} <em>(${bsp.w})</em>`
+    };
+  }
+
+  // ---- Runde: 10 Aufgaben (Deutsch-Tagespensum), jede Art höchstens zweimal, Präteritum immer dabei ----
+  const DEUTSCH_PFLICHT_ARTEN = [
+    { art: 'praeteritum', gen: genPraeteritumFrage, w: 3 }, { art: 'zeitform', gen: genZeitformErkennenFrage, w: 1.5 },
+    { art: 'verbform', gen: genVerbZeitformFreitext, w: 0.8 }, { art: 'schreibung', gen: genSchreibweiseFrage, w: 2.5 },
+    { art: 'vklang', gen: genVKlangFrage, w: 0.6 }, { art: 'vorver', gen: genVorVerFrage, w: 1 }, { art: 'ung', gen: genUngFrage, w: 1.2 },
+    { art: 'pff', gen: genPfFFrage, w: 0.8 }, { art: 'salat', gen: genSpStSalatFrage, w: 1 }, { art: 'trennen', gen: genTrennenFrage, w: 1 },
+    { art: 'bindewort', gen: genBindewortFrage, w: 2 }, { art: 'komma', gen: genKommaFrage, w: 2 },
+    { art: 'satzglied', gen: genSatzgliedBestimmenFrage, w: 1.2 }, { art: 'ergaenzung', gen: genErgaenzungFrage, w: 1 },
+    { art: 'satzbilden', gen: genSatzBildenFrage, w: 1 }
+  ];
+  function deutschPflichtArten(anzahl) {
+    const zaehler = {};
+    const liste = [DEUTSCH_PFLICHT_ARTEN[0]];
+    zaehler.praeteritum = 1;
+    while (liste.length < anzahl) {
+      const pool = DEUTSCH_PFLICHT_ARTEN.filter(a => (zaehler[a.art] || 0) < 2 && a !== liste[liste.length - 1]);
+      let ziel = Math.random() * pool.reduce((s, a) => s + a.w / (1 + (zaehler[a.art] || 0) * 2), 0);
+      let a = pool.find(x => (ziel -= x.w / (1 + (zaehler[x.art] || 0) * 2)) <= 0) || pool[pool.length - 1];
+      liste.push(a);
+      zaehler[a.art] = (zaehler[a.art] || 0) + 1;
+    }
+    // Präteritum nicht immer als erste Aufgabe: mischen, ohne zwei gleiche Arten direkt hintereinander
+    let gemischt = liste;
+    for (let v = 0; v < 60; v++) {
+      gemischt = shuffle(liste);
+      if (gemischt.every((a, i) => i === 0 || a.art !== gemischt[i - 1].art)) break;
+    }
+    return gemischt;
+  }
+  function genDeutschPflicht(anzahl) {
+    // Kategorie auch an der Wiederholung (neueVersion) – sonst zählt eine wiederholte Aufgabe für keine Art
+    return deutschPflichtArten(anzahl).map(a => mitNeuerVersion(() => Object.assign(a.gen(), { kategorie: 'dw_' + a.art })));
+  }
+  // Tägliche Pflicht-Runde (Tagesplan auf der Startseite, ferientraining.js PFLICHT)
+  function startePflicht() {
+    const starter = () => App.starteFerienQuiz('deutsch', n => genDeutschPflicht(n), {
+      titel: 'Deutsch: Aufgaben für heute', wiederholeFalsche: true, pensumFach: 'deutsch', ferienItem: 'deutsch_pflicht'
+    });
+    App.setLastStarter(starter); starter();
+  }
+
+  // ---- Lernseite „So geht’s“ zum Stoff ----
+  function zeigeWinterRegeln() {
+    const karte = (titel, inhalt) => `<div class="regel-karte dw-regel"><strong>${titel}</strong><div>${inhalt}</div></div>`;
+    App.render(`
+      <div class="back-row"><span class="back-btn" onclick="Deutsch.renderMenu()">${Icons.svg('zurueck')} Zurück</span></div>
+      <div class="welcome">So geht’s: Rechtschreibung &amp; Grammatik</div>
+      ${karte('Wörter mit V/v', SCHREIB_GRUPPEN.v.regel + '<br>V/v klingt wie w in: <em>' + V_WIE_W.slice(0, 7).join(', ') + '</em>.')}
+      ${karte('Wörter mit Sp/sp und St/st', SCHREIB_GRUPPEN.spst.regel)}
+      ${karte('pf oder f', SCHREIB_GRUPPEN.pf.regel)}
+      ${karte('Substantive mit -ung', 'verpacken → <strong>die Verpackung</strong>, versetzen → <strong>die Versetzung</strong>. Groß schreiben, Artikel immer <strong>die</strong>.')}
+      ${karte('Trennen nach Sprechsilben', 'Klatsche mit: <em>Kas-ten, hus-ten, Os-ten</em>. st und sp in der Wortmitte trennst du, am Wortanfang bleiben sie zusammen: <em>Stim-me</em>.')}
+      ${karte('Bindewörter: weil, denn, damit', BINDEWORT_REGEL)}
+      ${karte('Komma bei Aufzählungen', KOMMA_REGEL + '<br><em>Im Winter brauchen alle warme Mützen, Jacken und Socken.</em>')}
+      ${karte('Die drei Zeitformen', ZEITFORM_REGEL + '<br><em>sie streitet – sie stritt – sie hat gestritten</em>')}
+      ${karte('Satzglieder', satzgliedBeispiel())}
+      <div class="weiter-row dw-weiter"><span class="btn-primary" onclick="Deutsch.startePflicht()">Jetzt üben ➜</span></div>
+    `);
+  }
+
   // 13.09.2026: Alle bisher getrennten Themenbereiche (Rechtschreibung,
   // Wortarten erkennen, Schularbeit-Vorbereitung) zu EINEM gemeinsamen Pool
   // verschmolzen (siehe renderMenu oben - Uli wollte keine Themenbereiche mehr,
@@ -1355,7 +1795,9 @@ const Deutsch = (function () {
     // Neu 11.10.2026: Die vier Faelle (Test 29.10.) - Schwerpunkt, mehrfach gelistet
     ...FAELLE_BEREICHE, ...FAELLE_BEREICHE,
     // Ebenfalls Test 29.10.: zusammengesetzte Adjektive, Woerter mit doppelten Mitlauten
-    ...ADJ_BEREICHE, ...DOPPEL_BEREICHE
+    ...ADJ_BEREICHE, ...DOPPEL_BEREICHE,
+    // 22.12.2026: neuer Stoff (Buch S. 48/49, AH) – jede Art einmal, die Tagesrunde ist Deutsch.startePflicht
+    ...DEUTSCH_PFLICHT_ARTEN.map(a => ({ kategorie: 'dw_' + a.art, gen: a.gen }))
   ];
 
   function genDeutschUebenAufgabe(anzahl) {
@@ -1432,5 +1874,7 @@ const Deutsch = (function () {
     return out;
   }
 
-  return { renderMenu, starteDeutschUeben, starteDeutschAuswahl, starteLesen, starteFerienDeutsch, zeigeFaelleLernen, faelleStufen, starteDoppelTraining, starteFaelleTraining };
+  return { startePflicht, zeigeWinterRegeln, _genDeutschPflicht: genDeutschPflicht, _pflichtArten: DEUTSCH_PFLICHT_ARTEN,
+    _banken: { SCHREIB_GRUPPEN, V_WIE_W, V_WIE_F, VOR_VER, UNG, PF_F, SPST_SALAT, TRENNEN, BINDEWORT, AUFZAEHLUNG, PRAETERITUM, ZEITFORM_SAETZE, SATZGLIED_SAETZE, SATZ_BILDEN },
+    renderMenu, starteDeutschUeben, starteDeutschAuswahl, starteLesen, starteFerienDeutsch, zeigeFaelleLernen, faelleStufen, starteDoppelTraining, starteFaelleTraining };
 })();
