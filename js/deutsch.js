@@ -29,13 +29,14 @@ const Deutsch = (function () {
   // etwas anderes (ein Lesetext mit mehreren Fragen zusammen statt einzelner
   // Quiz-Fragen) und laesst sich nicht einfach in denselben Frage-Pool mischen.
   // 22.12.2026, Papa: „lasse aber dafür die alten Deutschaufgaben weg“ – die alten Runden (Fälle-Lernseite, Gemischte
-  // Aufgaben) sind nur ausgeblendet, der Code bleibt. true = wieder anzeigen. Lesen & Verstehen und die Grundbegriffe
-  // bleiben (sind keine Aufgabenrunden zum alten Stoff).
+  // Aufgaben) sind nur ausgeblendet, der Code bleibt. true = wieder anzeigen. Die Grundbegriffe bleiben.
+  // Danach, Papa: „ja nimm raus“ – auch „Lesen & Verstehen“ (8 Texte, Niveau 3. Klasse) ist ausgeblendet.
   const ALTE_DEUTSCH_AUFGABEN_ZEIGEN = false;
   function renderMenu() {
     const alte = ALTE_DEUTSCH_AUFGABEN_ZEIGEN ? [
       { icon: 'wortarten', titel: 'Das musst du wissen: Fälle & mehr', onclick: 'Deutsch.zeigeFaelleLernen()' },
-      { icon: 'tagesaufgabe', titel: 'Gemischte Aufgaben üben', onclick: 'Deutsch.starteDeutschUeben()' }
+      { icon: 'tagesaufgabe', titel: 'Gemischte Aufgaben üben', onclick: 'Deutsch.starteDeutschUeben()' },
+      { icon: 'lesen', titel: 'Lesen & Verstehen', onclick: 'Deutsch.starteLesen()' }
     ] : [];
     App.render(App.subMenuHtml('Deutsch – was übst du?', [
       // 22.12.2026: Tagesplan-Punkte zuerst (Aufgaben aus Buch S. 48/49 + AH, Wortarten-Karten, Abschreiben)
@@ -44,8 +45,7 @@ const Deutsch = (function () {
       ...(typeof Abschreiben !== 'undefined' ? [{ icon: 'rechtschreibung', titel: 'Abschreiben', onclick: 'Abschreiben.starte()' }] : []),
       { icon: 'lesen', titel: 'So geht’s: Rechtschreibung & Grammatik', onclick: 'Deutsch.zeigeWinterRegeln()' },
       ...(typeof Grundbegriffe !== 'undefined' ? [Grundbegriffe.menueEintrag('deutsch')] : []),
-      ...alte,
-      { icon: 'lesen', titel: 'Lesen & Verstehen', onclick: 'Deutsch.starteLesen()' }
+      ...alte
     ]));
   }
 
