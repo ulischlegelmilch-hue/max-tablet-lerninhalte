@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-22-1304",
+  "version": "2026-12-26-1506",
   "files": [
     "css/dunkel.css",
     "css/quartett.css",
@@ -223,6 +223,7 @@
     "js/maumau-engine.js",
     "js/maumau-online.js",
     "js/maumau.js",
+    "js/mondputz-lader.js",
     "js/musik.js",
     "js/neue-heimat-lader.js",
     "js/quartett-daten.js",
@@ -262,6 +263,7 @@
     "js/zenit-daten.js",
     "js/zenit-flug.js",
     "js/zenit-mond.js",
+    "mondputz/spiel.html",
     "neue-heimat/bilder/mond/boden/h_0_0.js",
     "neue-heimat/bilder/mond/boden/h_0_1.js",
     "neue-heimat/bilder/mond/boden/h_1_0.js",

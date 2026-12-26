@@ -310,6 +310,10 @@ const App = (function () {
           <span class="menu-icon icon-volldampf">${Icons.kat('volldampf')}</span>
           <span class="menu-text"><span class="menu-label">Volldampf</span><span class="menu-progress">${VolldampfLader.fortschrittText()}</span></span>
         </div>
+        <div class="menu-card accent-mondputz" onclick="MondputzLader.oeffnen()">
+          <span class="menu-icon icon-mondputz">${Icons.kat('mondputz')}</span>
+          <span class="menu-text"><span class="menu-label">Mondputz</span><span class="menu-progress">${MondputzLader.fortschrittText()}</span></span>
+        </div>
         ${NeueHeimatLader.fuerMax ? `<div class="menu-card accent-neueheimat" onclick="NeueHeimatLader.oeffnen()">
           <span class="menu-icon icon-neueheimat">${Icons.kat('neueheimat')}</span>
           <span class="menu-text"><span class="menu-label">Neue Heimat</span><span class="menu-progress">${NeueHeimatLader.fortschrittText()}</span></span>
