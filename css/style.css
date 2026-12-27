@@ -2196,3 +2196,4 @@ mark.fm-A { background: #E7DAF3; color: inherit; padding: 1px 5px; border-radius
 .ab-stift { font-size: 44px; margin-bottom: 6px; }
 .ab-hinweis { max-width: 760px; margin: 0 auto; text-align: center; font-size: 17px; line-height: 1.45; color: var(--ink-soft); }
 .ab-nochmal { background: var(--muted); color: var(--ink); }
+.ab-blaettern { margin-top: -22px; }

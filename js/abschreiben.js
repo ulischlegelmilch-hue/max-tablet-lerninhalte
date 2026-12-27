@@ -92,6 +92,9 @@ const Abschreiben = (function () {
     return html;
   }
 
+  // Zurückblättern (27.12.2026, Papa: „Max kann … nicht zurückblättern“): frühere Abschnitte nur ansehen. Der Stand der
+  // Übung bleibt dabei stehen, nichts zählt doppelt, und der gerade verdeckte Abschnitt ist nicht zu sehen.
+  let blick = null;   // Nummer des angesehenen früheren Abschnitts oder null
   let s = null;   // { textIdx, index, phase: 'zeigen'|'schreiben'|'pruefen', nachgeschaut, fehler, verlauf }
   function speichern() { Storage.setOffeneSession(ITEM, { textIdx: s.textIdx, index: s.index, phase: s.phase, nachgeschaut: s.nachgeschaut, fehler: s.fehler, verlauf: s.verlauf }); }
 
@@ -134,24 +137,48 @@ const Abschreiben = (function () {
     zeichne();
   }
 
+  function zeichneBlick() {
+    const t = TEXTE[s.textIdx];
+    App.render(`
+      <div class="back-row"><span class="back-btn" onclick="Abschreiben.blaettern(0)">${Icons.svg('zurueck')} Zurück zu Abschnitt ${s.index + 1}</span></div>
+      <div class="progress-row"><span>Abschnitt ${blick + 1} / ${t.teile.length}</span><span>SCHON GESCHRIEBEN</span></div>
+      <div class="ab-karte ab-gross"><div class="ab-satz">${mitMerkwoertern(t.teile[blick], t.merk)}</div></div>
+      <div class="ab-hinweis">Das ist ein früherer Abschnitt. Du kannst ihn noch einmal mit deinem Blatt vergleichen.</div>
+      <div class="weiter-row ab-weiter">
+        ${blick > 0 ? '<span class="btn-primary ab-nochmal" id="ab-zurueck" onclick="Abschreiben.blaettern(-1)">‹ Zurückblättern</span>' : ''}
+        <span class="btn-primary" id="ab-vor" onclick="Abschreiben.blaettern(1)">${blick + 1 < s.index ? 'Vorblättern ›' : `Weiter mit Abschnitt ${s.index + 1} ›`}</span>
+      </div>`);
+  }
+  /** -1 = einen Abschnitt zurück, 1 = einen vor, 0 = gleich zum aktuellen Abschnitt. */
+  function blaettern(richtung) {
+    if (!s) return;
+    const ziel = richtung === 0 ? s.index : (blick === null ? s.index : blick) + richtung;
+    if (ziel < 0) return;
+    blick = ziel < s.index ? ziel : null;
+    if (blick === null) zeichne(); else zeichneBlick();
+  }
+
   function zeichne() {
+    blick = null;
     const t = TEXTE[s.textIdx];
     const satz = t.teile[s.index];
     const kopf = `
       <div class="back-row"><span class="back-btn" onclick="App.gotoHome()">${Icons.svg('zurueck')} Zurück</span></div>
       <div class="progress-row"><span>Abschnitt ${s.index + 1} / ${t.teile.length}</span><span>ABSCHREIBEN</span></div>`;
+    const zurueck = s.index > 0 ? `
+        <div class="weiter-row ab-weiter ab-blaettern"><span class="btn-primary ab-nochmal" id="ab-zurueck" onclick="Abschreiben.blaettern(-1)">‹ Zurückblättern</span></div>` : '';
     if (s.phase === 'zeigen') {
       App.render(`${kopf}
         <div class="ab-karte ab-gross"><div class="ab-satz">${mitMerkwoertern(satz, t.merk)}</div></div>
         <div class="ab-hinweis">Lies genau und merk dir den Abschnitt. Achte auf die unterstrichenen Wörter, die Satzzeichen und die großen Anfangsbuchstaben.</div>
-        <div class="weiter-row ab-weiter"><span class="btn-primary" id="ab-weiter" onclick="Abschreiben.weiter()">Gemerkt – verdecken</span></div>`);
+        <div class="weiter-row ab-weiter"><span class="btn-primary" id="ab-weiter" onclick="Abschreiben.weiter()">Gemerkt – verdecken</span></div>${zurueck}`);
     } else if (s.phase === 'schreiben') {
       App.render(`${kopf}
         <div class="ab-karte ab-gross ab-verdeckt"><div class="ab-stift">✎</div><div class="ab-satz">Schreib den Abschnitt jetzt aus dem Kopf auf dein Blatt.</div></div>
         <div class="weiter-row ab-weiter">
           <span class="btn-primary ab-nochmal" onclick="Abschreiben.nochmal()">Nochmal ansehen</span>
           <span class="btn-primary" id="ab-weiter" onclick="Abschreiben.weiter()">Fertig geschrieben</span>
-        </div>`);
+        </div>${zurueck}`);
     } else {
       App.render(`${kopf}
         <div class="ab-karte ab-gross"><div class="ab-satz">${mitMerkwoertern(satz, t.merk)}</div></div>
@@ -159,7 +186,7 @@ const Abschreiben = (function () {
         <div class="weiter-row ab-weiter">
           <span class="btn-primary ab-nochmal" onclick="Abschreiben.pruefen(false)">Fehler verbessert</span>
           <span class="btn-primary" id="ab-weiter" onclick="Abschreiben.pruefen(true)">Alles richtig ✓</span>
-        </div>`);
+        </div>${zurueck}`);
     }
   }
 
@@ -209,5 +236,5 @@ const Abschreiben = (function () {
     s = null;
   }
 
-  return { starte, los, weiter, nochmal, pruefen, anzahlAbschnitte, titelHeute, _texte: TEXTE, _mitMerkwoertern: mitMerkwoertern };
+  return { starte, los, weiter, nochmal, pruefen, blaettern, anzahlAbschnitte, titelHeute, _texte: TEXTE, _mitMerkwoertern: mitMerkwoertern };
 })();
