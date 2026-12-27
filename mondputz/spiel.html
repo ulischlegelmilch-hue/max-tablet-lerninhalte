@@ -489,20 +489,24 @@ var TX=WW/20; // Bodenbild geht nach einer Runde nahtlos auf
 function ground(x,tex,k){var a,b,x0=Math.floor((k.x+TX/2)/TX),y0=Math.floor((k.y+980)/1960);for(a=x0;a*TX-TX/2<k.x+CW;a++)for(b=y0;b*1960-980<k.y+CW;b++)x.drawImage(IMG[tex],a*TX-TX/2-k.x,b*1960-980-k.y,TX+0.5,1960.5)}
 function grainFill(x,g,k){if(!grain[g])grain[g]=x.createPattern(IMG['_grain'+g],'repeat');x.save();x.translate(-k.x,-k.y);x.fillStyle=grain[g];x.fillRect(k.x,k.y,CW,CW);x.restore()}
 // Neue Bodenstücke entstehen in Streifen, je Bild höchstens einer, solange sie noch nicht zu sehen sind
-var STR=5,paT=-1;
+var STR=8,paT=-1;
 function strip(k){var h=Math.ceil(CW/STR),y=k.st*h;paint(k,[0,y,CW,Math.min(CW,y+h)]);if(++k.st>=STR)k.fresh=0}
-function ahead(L,RR,U,D){var x0=Math.floor(L/CW),x1=Math.ceil(RR/CW)-1,y0=Math.floor(U/CW),y1=Math.ceil(D/CW)-1,m=CW*0.6,a,b,k,best=null,bd=1e9;if((x1-x0+3)*(y1-y0+3)>34)return; // weit herausgezoomt reicht der Speicher nicht für den Rand
+function ahead(L,RR,U,D){var x0=Math.floor(L/CW),x1=Math.ceil(RR/CW)-1,y0=Math.floor(U/CW),y1=Math.ceil(D/CW)-1,m=CW*0.75,a,b,k,best=null,bd=1e9;if((x1-x0+3)*(y1-y0+3)>34)return; // weit herausgezoomt reicht der Speicher nicht für den Rand
  for(a=x0-1;a<=x1+1;a++)for(b=y0-1;b<=y1+1;b++){var e=Math.max(L-(a+1)*CW,a*CW-RR,U-(b+1)*CW,b*CW-D);if(e<0||e>m||e>=bd)continue;k=chunks[a+'_'+b];if(k&&!k.fresh){k.use=time;continue}bd=e;best=[a,b]}
  if(best)strip(chunk(best[0],best[1]))}
 function paint(k,R){function lx(v){return CW/2+wr(v-k.x-CW/2)}var full=!k.r,q=R?R:full?[0,0,CW,CW]:[Math.max(0,Math.floor(k.r[0])),Math.max(0,Math.floor(k.r[1])),Math.min(CW,Math.ceil(k.r[2])),Math.min(CW,Math.ceil(k.r[3]))];if(!R){k.dirty=0;k.r=null;k.at=time}
  var x=k.c.getContext('2d'),a=A1.getContext('2d'),b=A2.getContext('2d'),n,i,t,o,w=q[2]-q[0],h=q[3]-q[1],bs=S/26;if(w<=0||h<=0)return;
  [x,a,b].forEach(function(c,e){e=e?8:0;c.save();c.beginPath();c.rect(q[0]-e,q[1]-e,w+e,h+e);c.clip();c.clearRect(q[0]-e,q[1]-e,w+e,h+e)}); // Maske etwas größer, damit der Schatten am Rand stimmt
- ground(x,'_dust',k);x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,CW,CW);tint(x,0,0,CW,CW); // jenseits des Mondrands
- x.save();x.beginPath();for(n=0;n<k.s.length;n++)hexTo(x,lx(sec[k.s[n]].x),sec[k.s[n]].y-k.y,SB+0.7);x.clip();
- ground(x,'_clean',k);grainFill(x,1,k);var any=0;
- for(n=0;n<k.s.length;n++){o=sec[k.s[n]];if(o.done&&!o.d)continue;for(var l=0;l<CN;l++){i=k.s[n]*CN+l;if(du(i)<=0)continue;t=tile(i);var px=lx(t.x),py=t.y-k.y;if(px<q[0]-42||px>q[2]+34||py<q[1]-36||py>q[3]+28)continue;any=1;a.globalAlpha=0.3+0.7*level(i)/6;a.drawImage(IMG['_blob'+t.v],px-50*bs,py-38*bs,100*bs,76*bs)}}a.globalAlpha=1;
- if(any){b.drawImage(A1,0,0);b.globalCompositeOperation='source-in';b.fillStyle='#000';b.fillRect(0,0,CW,CW);x.globalAlpha=0.6;x.drawImage(A2,5,3);x.globalAlpha=1;
-  a.globalCompositeOperation='source-atop';ground(a,'_dust',k);a.globalCompositeOperation='source-atop';grainFill(a,0,k);x.drawImage(A1,0,0)}
+ x.save();if(Math.max(Math.abs(k.y),Math.abs(k.y+CW))>(RY-4*SB)*T){ground(x,'_dust',k);x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,CW,CW);tint(x,0,0,CW,CW); // jenseits des Mondrands, nur an den Polen nötig
+ x.beginPath();for(n=0;n<k.s.length;n++)hexTo(x,lx(sec[k.s[n]].x),sec[k.s[n]].y-k.y,SB+0.7);x.clip()}
+ // Überall noch unberührter Staub: Staubboden direkt malen. Das spart beim Laufen in neues Gelände den größten Teil der Arbeit
+ var TL=[],voll=1;for(n=0;n<k.s.length;n++){o=sec[k.s[n]];var ox=lx(o.x),oy=o.y-k.y,nah=ox+SW/2+42>q[0]&&ox-SW/2-42<q[2]&&oy+SB*T+36>q[1]&&oy-SB*T-36<q[3];if(!nah)continue;if(o.done&&!o.d){voll=0;continue}
+  for(var l=0;l<CN;l++){i=k.s[n]*CN+l;t=tile(i);var px=lx(t.x),py=t.y-k.y;if(px<q[0]-42||px>q[2]+34||py<q[1]-36||py>q[3]+28)continue;var lv=level(i);if(lv<6)voll=0;if(lv>0)TL.push(px,py,t.v,0.3+0.7*lv/6)}}
+ if(voll&&TL.length){ground(x,'_dust',k);grainFill(x,0,k)}else{
+ ground(x,'_clean',k);grainFill(x,1,k);
+ for(n=0;n<TL.length;n+=4){a.globalAlpha=TL[n+3];a.drawImage(IMG['_blob'+TL[n+2]],TL[n]-50*bs,TL[n+1]-38*bs,100*bs,76*bs)}a.globalAlpha=1;
+ if(TL.length){b.drawImage(A1,0,0);b.globalCompositeOperation='source-in';b.fillStyle='#000';b.fillRect(0,0,CW,CW);x.globalAlpha=0.6;x.drawImage(A2,5,3);x.globalAlpha=1;
+  a.globalCompositeOperation='source-atop';ground(a,'_dust',k);a.globalCompositeOperation='source-atop';grainFill(a,0,k);x.drawImage(A1,0,0)}}
  tint(x,0,0,CW,CW);
  for(n=0;n<k.s.length;n++){o=sec[k.s[n]];x.lineWidth=o.done?2.4:1.6;x.strokeStyle=o.done?'rgba(40,130,75,.7)':'rgba(255,255,255,.3)';hexPath(x,lx(o.x),o.y-k.y,o.done?SB-3:SB);x.stroke()}
  bl.forEach(function(b){t=tile(b.i);var px=lx(t.x),py=t.y-k.y;if(!PASS[b.t]||px<-60||px>CW+60||py<-50||py>CW+50)return;if(b.t==='belt')beltArt(x,b.i,px,py);else nbs(b.i).forEach(function(j){var u=tile(j);if(bld[j])beltArt(x,j,lx(u.x),u.y-k.y)})});x.restore();x.restore();a.restore();b.restore()}
@@ -529,7 +533,7 @@ function draw(){var d=C.width/VW,z=cam.z,i,k;X.setTransform(1,0,0,1,0,0);zeigBod
  X.setTransform(d*z,0,0,d*z,d*(VW/2-cam.x*z),d*(VH/2-cam.y*z));
  var L=cam.x-VW/2/z,RR=cam.x+VW/2/z,U=cam.y-VH/2/z,D=cam.y+VH/2/z;
  var cy;
- for(i=Math.floor(L/CW);i*CW<RR;i++)for(cy=Math.floor(U/CW);cy*CW<D;cy++){k=chunk(i,cy);if(k.fresh){while(k.fresh)strip(k);paT=time}if(k.dirty&&time-k.at>0.12&&time-paT>0.05){paint(k);paT=time}if(ebenen)lege(k);else X.drawImage(k.c,k.x,k.y,CW+0.4,CW+0.4)}
+ for(i=Math.floor(L/CW);i*CW<RR;i++)for(cy=Math.floor(U/CW);cy*CW<D;cy++){k=chunk(i,cy);if(k.fresh){while(k.fresh)strip(k);paT=time}if(k.dirty&&time-k.at>0.2&&time-paT>0.05){paint(k);paT=time}if(ebenen)lege(k);else X.drawImage(k.c,k.x,k.y,CW+0.4,CW+0.4)}
  if(ebenen)for(i=0;i<lagen.length;i++)if(lagen[i].da&&lagen[i].nr!==bnr){lagen[i].da=0;lagen[i].style.visibility='hidden'}
  if(paT!==time)ahead(L,RR,U,D);
  if(U<-RY*T)pol('Nordpol',-RY*T-50,L,RR);if(D>RY*T)pol('Südpol',RY*T+70,L,RR);
@@ -551,7 +555,10 @@ function draw(){var d=C.width/VW,z=cam.z,i,k;X.setTransform(1,0,0,1,0,0);zeigBod
  for(i=0;i<texts.length;i++){o=texts[i];X.globalAlpha=Math.max(0,Math.min(1,2.6-o.t));label(o.s,nahe(o.x),o.y-10-o.t*22,o.big?'#a5eef6':o.small?'#fff':'#a9f0c0',o.big?20:o.small?15:24);if(o.small){X.globalAlpha=1;continue}hexPath(X,nahe(o.x),o.y,SB*(1+0.05*Math.sin(o.t*3)));X.strokeStyle='#a9f0c0';X.lineWidth=5;X.stroke();X.globalAlpha=1}
  if(tip&&tip[0]==='schieben'&&!pin&&!P){var hp=time%2.6,hs=Math.min(1,Math.max(0,(hp-0.4)/1.3)),ha=hp<0.4?hp/0.4:hp>2?Math.max(0,1-(hp-2)/0.4):1,hx=VW*0.36-60+140*hs*hs*(3-2*hs),hy=VH*0.62;X.setTransform(d,0,0,d,0,0);X.lineWidth=4;[[-30,8],[30,-8]].forEach(function(o){X.globalAlpha=ha*0.35;X.fillStyle='#8fdcf0';ell(X,hx+o[0],hy+o[1],30,30);X.globalAlpha=ha;X.fillStyle='#fff';ell(X,hx+o[0],hy+o[1],17,17)});X.globalAlpha=1}
  if(P&&P.st&&G.joy){X.setTransform(d,0,0,d,0,0);X.globalAlpha=0.45;X.strokeStyle='#fff';X.lineWidth=3;X.beginPath();X.arc(P.sx,P.sy,70,0,7);X.stroke();X.fillStyle='#fff';ell(X,P.x,P.y,26,26);X.globalAlpha=1}}
-function label(s,x,y,c,n){X.font='bold '+n+'px "Trebuchet MS",Roboto,sans-serif';X.textAlign='center';X.lineWidth=n*0.24;X.lineJoin='round';X.strokeStyle='rgba(0,0,0,.75)';X.strokeText(s,x,y);X.fillStyle=c;X.fillText(s,x,y)}
+var LB={},lbN=0;function label(s,x,y,c,n){var g=C.width/VW*cam.z;if(g>3)return schrift(X,s,x,y,c,n);var id=s+c+n+'_'+g.toFixed(2),e=LB[id],b,w,h=n*1.7;
+ if(!e){if(lbN>60){LB={};lbN=0}X.font='bold '+n+'px "Trebuchet MS",Roboto,sans-serif';w=X.measureText(s).width+n;e=LB[id]={c:cv(Math.ceil(w*g),Math.ceil(h*g)),w:w};lbN++;b=e.c.getContext('2d');b.scale(g,g);schrift(b,s,w/2,n*1.2,c,n)}
+ X.drawImage(e.c,x-e.w/2,y-n*1.2,e.c.width/g,e.c.height/g)}
+function schrift(X,s,x,y,c,n){X.font='bold '+n+'px "Trebuchet MS",Roboto,sans-serif';X.textAlign='center';X.lineWidth=n*0.24;X.lineJoin='round';X.strokeStyle='rgba(0,0,0,.75)';X.strokeText(s,x,y);X.fillStyle=c;X.fillText(s,x,y)}
 function sector(k,r,c){var o=sec[k];X.lineJoin='round';if(r>=1){X.beginPath();for(var i=0;i<6;i++){var z=sat(o.a+DIR[i][0],o.b+DIR[i][1]);if(z>=0&&!sec[z].done)hexTo(X,nahe(sec[z].x),sec[z].y,SB-5)}X.globalAlpha=0.4;X.strokeStyle=c;X.lineWidth=2;X.stroke();X.globalAlpha=1}
  hexPath(X,nahe(o.x),o.y,SB-3);X.strokeStyle=c;X.lineWidth=3.5;X.stroke();if(k!==HS)label(o.done?'geräumt':prc(o)+' %',nahe(o.x),Math.max(o.y-SB*T+34,0*o.y+Math.min(o.y,cam.y-VH/2/cam.z+30)),o.done?'#a9f0c0':'#fff',17)}
 function prc(o){return o.done?100:Math.min(99,Math.floor((1-o.left/o.tot)*100))}
@@ -846,21 +853,21 @@ var bolleT=0,last=0,hudT=0,saveT=0,slow=0,frames=0;
 function advance(dt){for(var n=Math.ceil(dt/0.1),i=0;i<n;i++)step(dt/n)}
 // Beim Start werden beide Zeichenarten je 100 Bilder lang verglichen, die schnellere bleibt. Schafft das Gerät keine 50 Bilder,
 // läuft das Spiel gleichmäßig mit 30: Das wirkt ruhiger als ein Wechsel zwischen 20 und 60.
-var ruhe=0,pr={n:0,t:[0,0],z:[0,0],art:0,aus:0},ms={n:0,t:0,js:0,l:[],zahl:0};
+var ruhe=0,glatt=0.033,spaet=0,zaeh=0,pr={n:0,t:[0,0],z:[0,0],art:0,aus:0},ms={n:0,t:0,js:0,l:[],zahl:0};
 function probe(raw){if(pr.aus||map||mode||paused||raw>0.4)return;pr.n++;if(pr.n>12){pr.t[pr.art]+=raw;pr.z[pr.art]++}
  if(pr.n>=112){pr.n=0;if(!pr.art){pr.art=1;setEbenen(1)}else{pr.aus=1;var a=pr.t[0]/pr.z[0],b=pr.t[1]/pr.z[1];setEbenen(b<=a*1.03?1:0);ruhe=Math.min(a,b)>0.02?1:0;slow=frames=0;
   melde('Probe: Fläche '+(a*1000).toFixed(1)+' ms, Ebenen '+(b*1000).toFixed(1)+' ms, genommen: '+(ebenen?'Ebenen':'Fläche')+(ruhe?', Takt 30':''))}}}
 function melde(t){if(parent!==window)try{parent.postMessage({art:'mp-messung',zeile:t+' | '+C.width+'x'+C.height+' dpr '+(window.devicePixelRatio||1)+' Chrome '+((/Chrome\/(\d+)/.exec(navigator.userAgent)||[])[1]||'?')},'*')}catch(e){}}
-// Einmal je Spielminute, höchstens fünfmal: so flüssig lief es wirklich
-function miss(raw,js){if(map||paused||raw>1)return;ms.n++;ms.t+=raw;ms.js+=js;ms.l.push(raw);if(ms.t<60)return;ms.l.sort(function(a,b){return a-b});
- if(ms.zahl++<5)melde('Spiel: '+(ms.n/ms.t).toFixed(1)+' Bilder/s, 95 % unter '+Math.round(ms.l[Math.floor(ms.n*0.95)]*1000)+' ms, längstes '+Math.round(ms.l[ms.n-1]*1000)+' ms, Rechnen '+(ms.js/ms.n).toFixed(1)+' ms, '+units.length+' Einheiten, '+(ebenen?'Ebenen':'Fläche'));ms.n=ms.t=ms.js=0;ms.l=[]}
-function frame(now){requestAnimationFrame(frame);if(ruhe&&now-last<29)return;var raw=(now-last)/1000,dt=Math.min(0.2,raw),js0=performance.now();last=now;probe(raw);time+=dt;if(!paused&&dt>0)advance(dt*speed);var i;
+// Alle 20 Sekunden Spielzeit, höchstens fünfmal: so flüssig lief es wirklich
+function miss(raw,js){if(map||paused||raw>1)return;ms.n++;ms.t+=raw;ms.js+=js;ms.l.push(raw);if(ms.t<20)return;ms.l.sort(function(a,b){return a-b});
+ if(ms.zahl++<5)melde('Spiel: '+(ms.n/ms.t).toFixed(1)+' Bilder/s, 95 % unter '+Math.round(ms.l[Math.floor(ms.n*0.95)]*1000)+' ms, längstes '+Math.round(ms.l[ms.n-1]*1000)+' ms, Rechnen '+(ms.js/ms.n).toFixed(1)+' ms, '+units.length+' Einheiten, '+(ebenen?'Ebenen':'Fläche')+', Schärfe '+Q.toFixed(1)+', spät '+Math.round(100*ms.l.filter(function(v){return v>0.042}).length/ms.n)+' %');ms.n=ms.t=ms.js=0;ms.l=[]}
+function frame(now){requestAnimationFrame(frame);if(ruhe&&now-last<29)return;var raw=(now-last)/1000,dt=Math.min(0.2,raw),js0=performance.now();last=now;probe(raw);if(ruhe){if(raw>0.2)glatt=raw;else glatt+=(raw-glatt)*0.25;dt=Math.min(0.2,glatt)}time+=dt;if(!paused&&dt>0)advance(dt*speed);var i;
  for(i=parts.length-1;i>=0;i--){parts[i].t+=dt;if(parts[i].t>parts[i].l)parts.splice(i,1)}for(i=rockets.length-1;i>=0;i--){rockets[i].t+=dt;if(rockets[i].t>2.2)rockets.splice(i,1)}
  for(i=texts.length-1;i>=0;i--){texts[i].t+=dt;if(texts[i].t>2.6)texts.splice(i,1)}
  if(follow&&!map&&!mode){var cu=units[sel],cf=Math.min(1,dt*5);cam.x+=(cu.x-cam.x)*cf;cam.y+=(cu.y-cam.y)*cf;clampCam()}
  sweep(!paused&&units[sel].work&&units[sel].move);edge(dt);if(!paused){bolleT+=dt;if(bolleT>0.05){bolle(bolleT);bolleT=0}}draw();hudT+=dt;saveT+=dt;if(hudT>0.2){hudT=0;hud()}if(saveT>20){saveT=0;save()}
  // Läuft es zu langsam, wird die Auflösung automatisch gesenkt
- if(raw<0.5){slow+=raw;frames++;if(frames>=60){if(pr.aus&&slow/60>0.04&&Q>0.6){Q=Math.max(0.6,Q-0.13);resize()}slow=0;frames=0}}miss(raw,performance.now()-js0)}
+ if(raw<0.5){slow+=raw;frames++;if(raw>0.042)spaet++;if(frames>=60){zaeh=pr.aus&&(slow/60>0.04||ruhe&&spaet>7)?zaeh+1:0;if(zaeh>2&&Q>0.7&&!map){zaeh=0;Q=Math.max(0.7,Q-0.1);resize()}slow=0;frames=0;spaet=0}}miss(raw,performance.now()-js0)}
 function begin(g,d){if(G&&g!==G)['joy','vor','hin','fing'].forEach(function(k){if(g[k]===undefined&&G[k]!==undefined)g[k]=G[k]});if(G&&g!==G&&g.body>0)for(var q in G.seen)if(q.indexOf(':')>0)g.seen[q]=1;if(!g.fing){g.fing=1;g.joy=0}zu=null;leis=0;setup(g,d);map=0;follow=1;cam.x=units[0].x;cam.y=units[0].y;cam.z=VW<600?1.25:1.6;bo.x=cam.x-36;bo.y=cam.y-10;$('bolle').innerHTML='<img src="'+icon('bolle')+'" alt="">';if(!G.seen)G.seen={};tip=null;$('say').className='';if(!$('lpic').innerHTML){$('lpic').innerHTML='<img src="'+icon('big')+'" alt="">';[].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.innerHTML='<img src="'+icon(TABS[b.getAttribute('data-tab')][1])+'" alt="">'+b.textContent})}clampCam();tab=null;setMode(null);unitBar();hud();save();if(!G.intro)help(true)}
 window.addEventListener('resize',function(){resize();clampCam()});
 document.addEventListener('visibilitychange',function(){if(document.hidden)save();else last=performance.now()});window.addEventListener('pagehide',save);
