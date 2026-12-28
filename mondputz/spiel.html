@@ -12,7 +12,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#050608;color:#fff;fon
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #boden{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#0b0b0c;pointer-events:none;display:none}#boden canvas{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-#world{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#grund,#world{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #top{position:absolute;left:0;right:0;top:0;padding:8px;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
 #top>div{pointer-events:auto}
 /* Aussehen: Konsole einer Mondstation. Farbe je Menü: Bauen orange, Fuhrpark blau, Verbessern gold, Funde violett */
@@ -117,7 +117,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="boden"></div><canvas id="world"></canvas>
+<div id="boden"></div><canvas id="grund"></canvas><canvas id="world"></canvas>
 <div id="top">
   <div>
     <div class="plate"><div id="money"><i class="coin"></i><span id="mon">0</span></div>
@@ -465,7 +465,7 @@ function nahe(x){return cam.x+wr(x-cam.x)}
 // 28.12.2026: Es waren über 80 Flächen im Grafikspeicher, beim zweiten Öffnen lief das Spiel nur noch mit 12 Bildern/s.
 function cv(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;try{c.getContext('2d',{willReadFrequently:true})}catch(e){}return c}
 // Beim Schließen alles sofort freigeben, sonst hält der Browser den Speicher noch minutenlang fest
-var weggeraeumt=0;function raeumen(){if(weggeraeumt||parent===window)return;weggeraeumt=1;var n,L=[A1,A2,ov,stars,kb,C];for(n in chunks)L.push(chunks[n].c);for(n in EB)L.push(EB[n]);for(n in LB)L.push(LB[n].c);for(n in IMG)L.push(IMG[n]);
+var weggeraeumt=0;function raeumen(){if(weggeraeumt||parent===window)return;weggeraeumt=1;var n,L=[A1,A2,ov,stars,kb,C];if(gl){var ex=gl.getExtension('WEBGL_lose_context');for(n in chunks)if(chunks[n].c.tx)gl.deleteTexture(chunks[n].c.tx);gl=null;if(ex)ex.loseContext();GC.width=GC.height=0}for(n in chunks)L.push(chunks[n].c);for(n in EB)L.push(EB[n]);for(n in LB)L.push(LB[n].c);for(n in IMG)L.push(IMG[n]);
  L.forEach(function(c){if(!c)return;if(c.getContext){c.width=0;c.height=0}else c.src=''});chunks={};EB={};LB={};IMG={};grain=[];lagen=[];B0.innerHTML='';try{if(AC)AC.close()}catch(e){}AC=null}
 function hexPath(c,x,y,s){c.beginPath();hexTo(c,x,y,s)}
 function hexTo(c,x,y,s){for(var i=0;i<6;i++){var a=Math.PI/180*(60*i-30);c[i?'lineTo':'moveTo'](x+s*Math.cos(a),y+s*Math.sin(a)*T)}c.closePath()}
@@ -486,20 +486,27 @@ function chunk(cx,cy){var id=cx+'_'+cy,k=chunks[id],o,n,m,c;if(k){k.use=time;ret
  if(!A1){A1=cv(CW,CW);A2=cv(CW,CW)}chN++;k=chunks[id]={x:cx*CW,y:cy*CW,c:c||cv(CW,CW),fresh:1,dirty:0,st:0,r:null,at:0,use:time,s:[]};
  var h=axial(k.x+CW/2,k.y+CW/2,SB);for(n=-3;n<=3;n++)for(m=-3;m<=3;m++){var z=sat(h[0]+n,h[1]+m);if(z>=0&&Math.abs(wr(sec[z].x-k.x-CW/2))<CW/2+SW/2+42&&Math.abs(sec[z].y-k.y-CW/2)<CW/2+SB*T+36)k.s.push(z)}return k}
 function mark(x,y,w,h){x=nahe(x);var a,b,k,c=[x-w,y-h,x+w,y+h];for(a=Math.floor(c[0]/CW);a<=Math.floor(c[2]/CW);a++)for(b=Math.floor(c[1]/CW);b<=Math.floor(c[3]/CW);b++){k=chunks[a+'_'+b];if(!k)continue;var q=[c[0]-k.x,c[1]-k.y,c[2]-k.x,c[3]-k.y];
-  if(!k.dirty){k.dirty=1;k.r=q}else if(k.r)k.r=[Math.min(k.r[0],q[0]),Math.min(k.r[1],q[1]),Math.max(k.r[2],q[2]),Math.max(k.r[3],q[3])]}}
+  q=[Math.max(0,Math.floor(q[0])),Math.max(0,Math.floor(q[1])),Math.min(CW,Math.ceil(q[2])),Math.min(CW,Math.ceil(q[3]))];if(q[2]<=q[0]||q[3]<=q[1])continue;if(!k.dirty){k.dirty=1;k.r=[q];continue}
+  // Liegt es dicht an einem gemerkten Stück, beide zusammenfassen, sonst getrennt lassen: Zwei Fahrzeuge an zwei Ecken sind zwei kleine Stücke
+  var fl=function(o){return(o[2]-o[0])*(o[3]-o[1])},be=-1,bz=1e9,n,u,e,R=k.r;for(n=0;n<R.length;n++){u=[Math.min(R[n][0],q[0]),Math.min(R[n][1],q[1]),Math.max(R[n][2],q[2]),Math.max(R[n][3],q[3])];e=fl(u)-fl(R[n]);if(e<bz){bz=e;be=n}}
+  if(bz<=fl(q)*1.3||R.length>11){u=R[be];R[be]=[Math.min(u[0],q[0]),Math.min(u[1],q[1]),Math.max(u[2],q[2]),Math.max(u[3],q[3])]}else R.push(q)}}
 function dirty(i){var t=tile(i);mark(t.x,t.y,38,32)}
 function secDirty(k){mark(sec[k].x,sec[k].y,SW/2+4,SB*T+4)}
-function dirtyAll(){for(var n in chunks){chunks[n].dirty=1;chunks[n].r=null}}
+function dirtyAll(){for(var n in chunks){chunks[n].dirty=1;chunks[n].r=[[0,0,CW,CW]]}}
+// Je Bild nur eine feste Menge Boden malen; der Rest kommt im nächsten Bild. So kann kein einzelnes Bild hängen bleiben
+var MENGE=22000,rest=0,vorW=0,vorT=0;
+function malen(k){var R=k.r,q,w,h;while(R.length&&rest>0){q=R[0];w=q[2]-q[0];h=Math.min(q[3]-q[1],Math.max(16,Math.ceil(rest/w)));paint(k,[q[0],q[1],q[2],q[1]+h]);rest-=w*h+3000;if(q[1]+h>=q[3])R.shift();else q[1]+=h}if(!R.length){k.dirty=0;k.r=null;k.at=time;k.halb=0}else k.halb=1}
 var TX=WW/20; // Bodenbild geht nach einer Runde nahtlos auf
 function ground(x,tex,k){var a,b,x0=Math.floor((k.x+TX/2)/TX),y0=Math.floor((k.y+980)/1960);for(a=x0;a*TX-TX/2<k.x+CW;a++)for(b=y0;b*1960-980<k.y+CW;b++)x.drawImage(IMG[tex],a*TX-TX/2-k.x,b*1960-980-k.y,TX+0.5,1960.5)}
 function grainFill(x,g,k){if(!grain[g])grain[g]=x.createPattern(IMG['_grain'+g],'repeat');x.save();x.translate(-k.x,-k.y);x.fillStyle=grain[g];x.fillRect(k.x,k.y,CW,CW);x.restore()}
 // Neue Bodenstücke entstehen in Streifen, je Bild höchstens einer, solange sie noch nicht zu sehen sind
-var STR=8,paT=-1;
+var STR=12,paT=-1;
 function strip(k){var h=Math.ceil(CW/STR),y=k.st*h;paint(k,[0,y,CW,Math.min(CW,y+h)]);if(++k.st>=STR)k.fresh=0}
-function ahead(L,RR,U,D){var x0=Math.floor(L/CW),x1=Math.ceil(RR/CW)-1,y0=Math.floor(U/CW),y1=Math.ceil(D/CW)-1,m=CW*0.75,a,b,k,best=null,bd=1e9;if((x1-x0+3)*(y1-y0+3)>34)return; // weit herausgezoomt reicht der Speicher nicht für den Rand
- for(a=x0-1;a<=x1+1;a++)for(b=y0-1;b<=y1+1;b++){var e=Math.max(L-(a+1)*CW,a*CW-RR,U-(b+1)*CW,b*CW-D);if(e<0||e>m||e>=bd)continue;k=chunks[a+'_'+b];if(k&&!k.fresh){k.use=time;continue}bd=e;best=[a,b]}
- if(best)strip(chunk(best[0],best[1]))}
-function paint(k,R){function lx(v){return CW/2+wr(v-k.x-CW/2)}var full=!k.r,q=R?R:full?[0,0,CW,CW]:[Math.max(0,Math.floor(k.r[0])),Math.max(0,Math.floor(k.r[1])),Math.min(CW,Math.ceil(k.r[2])),Math.min(CW,Math.ceil(k.r[3]))];if(!R){k.dirty=0;k.r=null;k.at=time}
+function ahead(L,RR,U,D){var x0=Math.floor(L/CW),x1=Math.ceil(RR/CW)-1,y0=Math.floor(U/CW),y1=Math.ceil(D/CW)-1,m=CW*0.75,a,b,k,best=null,bd=1e9;vorW=0;if((x1-x0+3)*(y1-y0+3)>34)return; // weit herausgezoomt reicht der Speicher nicht für den Rand
+ for(a=x0-1;a<=x1+1;a++)for(b=y0-1;b<=y1+1;b++){var e=Math.max(L-(a+1)*CW,a*CW-RR,U-(b+1)*CW,b*CW-D);if(e<0||e>m||e>=bd)continue;k=chunks[a+'_'+b];if(k&&!k.fresh){k.use=time;if(k.dirty&&rest>0&&time-k.at>0.4)malen(k);continue}bd=e;best=[a,b]}
+ if(best){vorW=1;strip(chunk(best[0],best[1]))}}
+var malT=0;function paint(k,R){var pt=performance.now();paint2(k,R);malT+=performance.now()-pt}
+function paint2(k,R){function lx(v){return CW/2+wr(v-k.x-CW/2)}var q=R;
  var x=k.c.getContext('2d'),a=A1.getContext('2d'),b=A2.getContext('2d'),n,i,t,o,w=q[2]-q[0],h=q[3]-q[1],bs=S/26;if(w<=0||h<=0)return;
  [x,a,b].forEach(function(c,e){e=e?8:0;c.save();c.beginPath();c.rect(q[0]-e,q[1]-e,w+e,h+e);c.clip();c.clearRect(q[0]-e,q[1]-e,w+e,h+e)}); // Maske etwas größer, damit der Schatten am Rand stimmt
  x.save();if(Math.max(Math.abs(k.y),Math.abs(k.y+CW))>(RY-4*SB)*T){ground(x,'_dust',k);x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,CW,CW);tint(x,0,0,CW,CW); // jenseits des Mondrands, nur an den Polen nötig
@@ -514,7 +521,7 @@ function paint(k,R){function lx(v){return CW/2+wr(v-k.x-CW/2)}var full=!k.r,q=R?
   a.globalCompositeOperation='source-atop';ground(a,'_dust',k);a.globalCompositeOperation='source-atop';grainFill(a,0,k);x.drawImage(A1,0,0)}}
  tint(x,0,0,CW,CW);
  for(n=0;n<k.s.length;n++){o=sec[k.s[n]];x.lineWidth=o.done?2.4:1.6;x.strokeStyle=o.done?'rgba(40,130,75,.7)':'rgba(255,255,255,.3)';hexPath(x,lx(o.x),o.y-k.y,o.done?SB-3:SB);x.stroke()}
- bl.forEach(function(b){t=tile(b.i);var px=lx(t.x),py=t.y-k.y;if(!PASS[b.t]||px<-60||px>CW+60||py<-50||py>CW+50)return;if(b.t==='belt')beltArt(x,b.i,px,py);else nbs(b.i).forEach(function(j){var u=tile(j);if(bld[j])beltArt(x,j,lx(u.x),u.y-k.y)})});x.restore();x.restore();a.restore();b.restore()}
+ bl.forEach(function(b){t=tile(b.i);var px=lx(t.x),py=t.y-k.y;if(px<q[0]-60||px>q[2]+60||py<q[1]-50||py>q[3]+50)return;if(!PASS[b.t]||px<-60||px>CW+60||py<-50||py>CW+50)return;if(b.t==='belt')beltArt(x,b.i,px,py);else nbs(b.i).forEach(function(j){var u=tile(j);if(bld[j])beltArt(x,j,lx(u.x),u.y-k.y)})});x.restore();x.restore();a.restore();b.restore();hoch(k.c,q[0],q[1],w,h)}
 function beltArt(x,i,px,py){var n=nx(i),t=tile(i),B=nbs(i),L=[],ok=n>=0,a,o;if(bld[i].t==='part'||bld[i].t==='homeb'){if(n<0||bld[n].t==='part'||real(n)===real(i))n=-9;if(!B.some(function(j){return bld[j]&&bld[j].t==='belt'&&(nx(j)===i||n===j)}))return;ok=true}x.lineCap='round';
  function seg(w,col,oy){x.strokeStyle=col;x.lineWidth=w;L.forEach(function(j){var o=tile(j);x.beginPath();x.moveTo(px,py+oy);x.lineTo(px+wr(o.x-t.x)*0.52,py+(o.y-t.y)*0.52+oy);x.stroke()});if(!L.length){x.beginPath();x.moveTo(px-4,py+oy);x.lineTo(px+4,py+oy);x.stroke()}}
  if(n>=0&&n!==i)L.push(n);B.forEach(function(j){if(nx(j)===i&&j!==n&&bld[j]&&(bld[i].t==='belt'||bld[j].t==='belt'))L.push(j)});
@@ -522,25 +529,42 @@ function beltArt(x,i,px,py){var n=nx(i),t=tile(i),B=nbs(i),L=[],ok=n>=0,a,o;if(b
  if(n>=0&&n!==i&&(t.q+t.r)%2===0){o=tile(n);a=Math.atan2(o.y-t.y,wr(o.x-t.x));x.save();x.translate(px,py-1);x.rotate(a);x.strokeStyle='#d98a4e';x.lineWidth=1.8;x.beginPath();x.moveTo(-2,-3.2);x.lineTo(2.5,0);x.lineTo(-2,3.2);x.stroke();x.restore()}}
 var C=document.getElementById('world'),X=C.getContext('2d'),VW,VH,Q=1,cam={x:0,y:20,z:1.35},stars,time=0,mode=null,hover=-1;
 // Höchstens etwa 1280 x 800 Bildpunkte: Max' Tablet (Galaxy Tab S 2014, 2560 x 1600) schafft mehr nicht flüssig
-function resize(){VW=C.clientWidth||innerWidth;VH=C.clientHeight||innerHeight;var d=Math.min(window.devicePixelRatio||1,1.5,Math.max(0.8,Math.sqrt(1.03e6/(VW*VH))))*Q;C.width=Math.round(VW*d);C.height=Math.round(VH*d);
+function resize(){VW=C.clientWidth||innerWidth;VH=C.clientHeight||innerHeight;var d=Math.min(window.devicePixelRatio||1,1.5,Math.max(0.8,Math.sqrt(1.03e6/(VW*VH))))*Q;C.width=Math.round(VW*d);C.height=Math.round(VH*d);GC.width=C.width;GC.height=C.height;
  stars=cv(C.width,C.height);var x=stars.getContext('2d');x.fillStyle='#030406';x.fillRect(0,0,C.width,C.height);x.fillStyle='#fff';
  for(var i=0;i<220;i++){var s=(i%17?0.9:1.7)*d;x.globalAlpha=0.15+(i*37%60)/100;x.fillRect((i*7919%1000)/1000*C.width,(i*6271%997)/997*C.height,s,s)}x.globalAlpha=1;
  var e=Math.min(VW,VH)*0.2*d;x.drawImage(IMG._earth,C.width*0.8-e/2,C.height*0.33-e/2,e,e)}
 // ebenen=1: Bodenstücke liegen als eigene Ebenen unter der Zeichenfläche. Welche Art flüssiger ist, misst probe() beim Start
 var ebenen=0,B0=document.getElementById('boden'),lagen=[],bnr=0;
 function setEbenen(e){ebenen=e;zeigBoden()}
+// Fassung 5 (28.12.2026: 7 bis 17 Bilder/s mit acht Fahrzeugen): Der Boden wird im normalen Speicher gemalt und liegt als fertige
+// Kachel im Grafikchip. Je Bild zeichnet der nur noch etwa ein Dutzend Rechtecke, übertragen wird allein, was sich geändert hat.
+var gl=null,GC=document.getElementById('grund'),glR,glV,glN=0;
+function glStart(){var o={alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false},g=null;try{g=GC.getContext('webgl',o)||GC.getContext('experimental-webgl',o)}catch(e){}
+ if(!g){GC.style.display='none';return}
+ function sh(t,q){var h=g.createShader(t);g.shaderSource(h,q);g.compileShader(h);return h}
+ var p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 p;uniform vec4 r;varying highp vec2 v;void main(){v=p;gl_Position=vec4(r.xy+p*r.zw,0.,1.);}'));
+ g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision mediump float;varying highp vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}'));g.linkProgram(p);
+ if(!g.getProgramParameter(p,g.LINK_STATUS)){GC.style.display='none';return}
+ g.useProgram(p);var b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),g.STATIC_DRAW);var a=g.getAttribLocation(p,'p');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
+ glR=g.getUniformLocation(p,'r');g.disable(g.BLEND);g.disable(g.DEPTH_TEST);gl=g;setEbenen(0)}
+GC.addEventListener('webglcontextlost',function(){gl=null;GC.style.display='none';for(var n in chunks)chunks[n].c.tx=null;pr.aus=0;pr.n=0;pr.art=0;pr.t=[0,0];pr.z=[0,0]});
+// Geänderten Ausschnitt einer Kachel in den Grafikchip legen
+function hoch(c,x,y,w,h){if(!gl)return;if(!c.tx){c.tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,c.tx);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,CW,CW,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}else gl.bindTexture(gl.TEXTURE_2D,c.tx);
+ gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,c.getContext('2d').getImageData(x,y,w,h))}
+function glKachel(k){var W=C.width,H=C.height,f=W/VW,z=cam.z,x0=Math.round(((k.x-cam.x)*z+VW/2)*f),x1=Math.round(((k.x+CW-cam.x)*z+VW/2)*f),y0=Math.round(((k.y-cam.y)*z+VH/2)*f),y1=Math.round(((k.y+CW-cam.y)*z+VH/2)*f);if(!k.c.tx)return;
+ gl.bindTexture(gl.TEXTURE_2D,k.c.tx);gl.uniform4f(glR,x0/W*2-1,1-y0/H*2,(x1-x0)/W*2,-(y1-y0)/H*2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
 function zeigBoden(){var v=ebenen&&!map?'block':'none';if(B0.style.display!==v)B0.style.display=v}
 function lege(k){var c=k.c,p=window.devicePixelRatio||1,gx=function(v){return Math.round(((v-cam.x)*cam.z+VW/2)*p)/p},gy=function(v){return Math.round(((v-cam.y)*cam.z+VH/2)*p)/p},x=gx(k.x),y=gy(k.y);
  if(!c.lage){c.lage=1;lagen.push(c);B0.appendChild(c)}c.nr=bnr;if(!c.da){c.da=1;c.style.visibility='visible'}
  c.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+(gx(k.x+CW)-x)/CW+','+(gy(k.y+CW)-y)/CW+')'}
-function draw(){var d=C.width/VW,z=cam.z,i,k;X.setTransform(1,0,0,1,0,0);zeigBoden();if(map){X.drawImage(stars,0,0);kugel(d);return}if(ebenen){X.clearRect(0,0,C.width,C.height);bnr++}
+function draw(){var d=C.width/VW,z=cam.z,i,k;X.setTransform(1,0,0,1,0,0);zeigBoden();if(map){X.drawImage(stars,0,0);kugel(d);return}if(gl){X.clearRect(0,0,C.width,C.height);gl.viewport(0,0,C.width,C.height)}else if(ebenen){X.clearRect(0,0,C.width,C.height);bnr++}
  units.forEach(function(v){var n=nahe(v.x)-v.x;if(n){v.x+=n;v.path.forEach(function(q){q.x+=n})}});
  X.setTransform(d*z,0,0,d*z,d*(VW/2-cam.x*z),d*(VH/2-cam.y*z));
- var L=cam.x-VW/2/z,RR=cam.x+VW/2/z,U=cam.y-VH/2/z,D=cam.y+VH/2/z;
+ rest=vorW&&++vorT%2?0:MENGE;var L=cam.x-VW/2/z,RR=cam.x+VW/2/z,U=cam.y-VH/2/z,D=cam.y+VH/2/z;
  var cy;
- for(i=Math.floor(L/CW);i*CW<RR;i++)for(cy=Math.floor(U/CW);cy*CW<D;cy++){k=chunk(i,cy);if(k.fresh){while(k.fresh)strip(k);paT=time}if(k.dirty&&time-k.at>0.2&&time-paT>0.05){paint(k);paT=time}if(ebenen)lege(k);else X.drawImage(k.c,k.x,k.y,CW+0.4,CW+0.4)}
+ for(i=Math.floor(L/CW);i*CW<RR;i++)for(cy=Math.floor(U/CW);cy*CW<D;cy++){k=chunk(i,cy);if(k.fresh){while(k.fresh)strip(k);paT=time}if(k.dirty&&rest>0&&(k.halb||time-k.at>0.12)){malen(k);paT=time}if(gl)glKachel(k);else if(ebenen)lege(k);else X.drawImage(k.c,k.x,k.y,CW+0.4,CW+0.4)}
  if(ebenen)for(i=0;i<lagen.length;i++)if(lagen[i].da&&lagen[i].nr!==bnr){lagen[i].da=0;lagen[i].style.visibility='hidden'}
- if(paT!==time)ahead(L,RR,U,D);
+ if(paT!==time||rest===0)ahead(L,RR,U,D);
  if(U<-RY*T)pol('Nordpol',-RY*T-50,L,RR);if(D>RY*T)pol('Südpol',RY*T+70,L,RR);
  var u=units[sel];if(u&&!mode)sector(so(u.flag),0,'rgba(240,150,70,.95)');
  if(units[0].goal&&!mode){var go1=units[0].goal;X.strokeStyle='#8fe39f';X.lineWidth=3;hexless(nahe(go1.x),go1.y,9+3*Math.sin(time*6))}
@@ -780,7 +804,7 @@ $('menu').onclick=function(){help(false)};
 var INAPP=/[?&]app=1/.test(location.search);if(INAPP)document.documentElement.className='app';
 function beenden(){save();still();raeumen();parent.postMessage({art:'mp-schliessen'},'*')}
 function help(first){if(first){dialog('<img src="'+icon('bolle')+'" alt=""><h1>Mondputz-Kommando</h1><p>Der ganze Mond liegt voller Staub! Putz ihn rundherum sauber. Halte einfach den Finger auf den Boden, dann läufst du los.</p><p>Unten rechts sagt dir Bolle immer, was du als Nächstes tun kannst.</p>',[['Los geht’s!',function(){G.intro=1}]]);return}
- dialog('<img src="'+icon('astro')+'" alt=""><h2>Menü</h2><p style="text-align:center">'+(G.joy?'Du steuerst gerade mit dem Joystick.':'Die Figur folgt gerade deinem Finger.')+'</p>',[['Weiter',null]].concat(INAPP?[['Speichern und beenden',beenden]]:[],[[G.joy?'Steuerung: Figur folgt dem Finger':'Steuerung: Joystick benutzen',function(){G.joy=G.joy?0:1;toast(G.joy?'Joystick an: Finger aufsetzen und schieben':'Figur folgt wieder dem Finger')}],[G.vor?'Bolle soll nicht mehr vorlesen':'Bolle soll immer vorlesen',function(){G.vor=G.vor?0:1}],[G.hin===0?'Hinweise immer einblenden':'Hinweise nicht mehr einblenden',function(){G.hin=G.hin===0?1:0;zu=null;if(leis)hush(0)}],['Was ist was?',function(){lexikon()}],['Anleitung lesen',function(){dialog('<img src="'+icon('astro')+'" alt=""><h1>Mondputz-Kommando</h1><ul><li><b>Laufen:</b> Halte den Finger auf den Boden, dann läuft der Astronaut hinterher. Oder tippe kurz irgendwohin, dann geht er allein dorthin.</li><li><b>Abladen:</b> Wenn der Behälter voll ist, lauf zur Basis. Der Pfeil zeigt den Weg.</li><li><b>Sektoren:</b> Bei 95 % ist ein Sektor geräumt. Der Rest löst sich auf und du bekommst eine Prämie.</li><li><b>Verkaufen:</b> Volles Lager abschießen bringt bis zu 50 % Bonus.</li><li><b>Meteoriten:</b> Schlägt einer ein, zeigt ein blauer Pfeil zum Kristall. Hol ihn, bevor er verschwindet.</li><li><b>Bauen:</b> Packstation oder Dock mit einem Band zur Basis verbinden. Presse und Ofen kommen ins Band.</li><li><b>Fahrzeuge:</b> Sie arbeiten allein. Tippe eins unten links an, dann kannst du es selbst fahren.</li><li><b>Boden verschieben:</b> Leg zwei Finger auf und schieb. Finger auseinander macht alles größer. Tippst du mit einem Finger, geht es zurück zur Figur. Beim Bauen reicht ein Finger.</li><li><b>Karte:</b> „Karte“ zeigt den ganzen Mond. Dreh ihn mit einem Finger. Sterne sind Fundstücke, gelbe Sektoren haben Nachschubkisten. Tippe dort auf ein Lager, um hinzufliegen. Der Mond ist rund: Wer immer weiter läuft, kommt wieder zu Hause an.</li></ul>',[['Zurück',null]])}],['Neu anfangen',function(){dialog('<h2>Wirklich neu anfangen?</h2><p>Dein sauberer Mond, dein Geld und alle Gebäude sind dann weg.</p>',[['Nein, weiterspielen',null],['Ja, neu anfangen',function(){begin(fresh())}]])}]]))}
+ dialog('<img src="'+icon('astro')+'" alt=""><h2>Menü</h2><p style="text-align:center;opacity:.6;font-size:14px">Fassung 5</p><p style="text-align:center">'+(G.joy?'Du steuerst gerade mit dem Joystick.':'Die Figur folgt gerade deinem Finger.')+'</p>',[['Weiter',null]].concat(INAPP?[['Speichern und beenden',beenden]]:[],[[G.joy?'Steuerung: Figur folgt dem Finger':'Steuerung: Joystick benutzen',function(){G.joy=G.joy?0:1;toast(G.joy?'Joystick an: Finger aufsetzen und schieben':'Figur folgt wieder dem Finger')}],[G.vor?'Bolle soll nicht mehr vorlesen':'Bolle soll immer vorlesen',function(){G.vor=G.vor?0:1}],[G.hin===0?'Hinweise immer einblenden':'Hinweise nicht mehr einblenden',function(){G.hin=G.hin===0?1:0;zu=null;if(leis)hush(0)}],['Was ist was?',function(){lexikon()}],['Anleitung lesen',function(){dialog('<img src="'+icon('astro')+'" alt=""><h1>Mondputz-Kommando</h1><ul><li><b>Laufen:</b> Halte den Finger auf den Boden, dann läuft der Astronaut hinterher. Oder tippe kurz irgendwohin, dann geht er allein dorthin.</li><li><b>Abladen:</b> Wenn der Behälter voll ist, lauf zur Basis. Der Pfeil zeigt den Weg.</li><li><b>Sektoren:</b> Bei 95 % ist ein Sektor geräumt. Der Rest löst sich auf und du bekommst eine Prämie.</li><li><b>Verkaufen:</b> Volles Lager abschießen bringt bis zu 50 % Bonus.</li><li><b>Meteoriten:</b> Schlägt einer ein, zeigt ein blauer Pfeil zum Kristall. Hol ihn, bevor er verschwindet.</li><li><b>Bauen:</b> Packstation oder Dock mit einem Band zur Basis verbinden. Presse und Ofen kommen ins Band.</li><li><b>Fahrzeuge:</b> Sie arbeiten allein. Tippe eins unten links an, dann kannst du es selbst fahren.</li><li><b>Boden verschieben:</b> Leg zwei Finger auf und schieb. Finger auseinander macht alles größer. Tippst du mit einem Finger, geht es zurück zur Figur. Beim Bauen reicht ein Finger.</li><li><b>Karte:</b> „Karte“ zeigt den ganzen Mond. Dreh ihn mit einem Finger. Sterne sind Fundstücke, gelbe Sektoren haben Nachschubkisten. Tippe dort auf ein Lager, um hinzufliegen. Der Mond ist rund: Wer immer weiter läuft, kommt wieder zu Hause an.</li></ul>',[['Zurück',null]])}],['Neu anfangen',function(){dialog('<h2>Wirklich neu anfangen?</h2><p>Dein sauberer Mond, dein Geld und alle Gebäude sind dann weg.</p>',[['Nein, weiterspielen',null],['Ja, neu anfangen',function(){begin(fresh())}]])}]]))}
 function victory(){save();var n=BODIES[(G.body+1)%BODIES.length].n;dialog('<img src="'+icon('luna')+'" alt=""><h1>'+body().n+' ist blitzblank!</h1><p>Du hast alle '+fmt(sec.length)+' Sektoren freigeräumt. '+n+' ruft schon um Hilfe. Dort liegt mehr Staub, aber dein Team arbeitet ab jetzt 25 % schneller.</p>',[['Weiter zu '+n,function(){begin(fresh(G.body+1,G.bonus+1));G.intro=1}],['Noch hier bleiben',null]])}
 var gez={};function zeig(id,was,w){var k=id+was;if(gez[k]===w)return;gez[k]=w;if(was==='width')$(id).style.width=w;else $(id)[was]=w}
 function hud(){zeig('mon','textContent',fmt(G.money));var p=pctNow();zeig('pct','textContent',fmt(G.st.sec)+(G.st.sec===1?' Sektor frei, ':' Sektoren frei, ')+String(p).replace('.',',')+' %');$('speed').style.display=G.body>0?'':'none';zeig('barb','width',p+'%');
@@ -859,13 +883,13 @@ function advance(dt){for(var n=Math.ceil(dt/0.1),i=0;i<n;i++)step(dt/n)}
 // Beim Start werden beide Zeichenarten je 100 Bilder lang verglichen, die schnellere bleibt. Schafft das Gerät keine 50 Bilder,
 // läuft das Spiel gleichmäßig mit 30: Das wirkt ruhiger als ein Wechsel zwischen 20 und 60.
 var holp=0,holpT=0,ruhe=0,glatt=0.033,spaet=0,zaeh=0,pr={n:0,t:[0,0],z:[0,0],art:0,aus:0},ms={n:0,t:0,js:0,l:[],zahl:0};
-function probe(raw){if(pr.aus||map||mode||paused||raw>0.4)return;pr.n++;if(pr.n>12){pr.t[pr.art]+=raw;pr.z[pr.art]++}
+function probe(raw){if(pr.aus||map||mode||paused||raw>0.4)return;if(gl){if(++pr.n>10){pr.t[0]+=raw;pr.z[0]++}if(pr.n<60)return;pr.aus=1;var g=pr.t[0]/pr.z[0];ruhe=g>0.0185?1:0;glatt=0.033;slow=frames=0;melde('Probe 5: Kacheln '+(g*1000).toFixed(1)+' ms, Takt '+(ruhe?30:60));return}pr.n++;if(pr.n>12){pr.t[pr.art]+=raw;pr.z[pr.art]++}
  if(pr.n>=112){pr.n=0;if(!pr.art){pr.art=1;setEbenen(1)}else{pr.aus=1;var a=pr.t[0]/pr.z[0],b=pr.t[1]/pr.z[1];setEbenen(b<=a*1.03?1:0);ruhe=Math.min(a,b)>0.02?1:0;slow=frames=0;
-  melde('Probe 4: Fläche '+(a*1000).toFixed(1)+' ms, Ebenen '+(b*1000).toFixed(1)+' ms, genommen: '+(ebenen?'Ebenen':'Fläche')+(ruhe?', Takt 30':''))}}}
+  melde('Probe 5: Fläche '+(a*1000).toFixed(1)+' ms, Ebenen '+(b*1000).toFixed(1)+' ms, genommen: '+(ebenen?'Ebenen':'Fläche')+(ruhe?', Takt 30':''))}}}
 function melde(t){if(parent!==window)try{parent.postMessage({art:'mp-messung',zeile:t+' | '+C.width+'x'+C.height+' dpr '+(window.devicePixelRatio||1)+' Chrome '+((/Chrome\/(\d+)/.exec(navigator.userAgent)||[])[1]||'?')},'*')}catch(e){}}
 // Alle 20 Sekunden Spielzeit, höchstens fünfmal: so flüssig lief es wirklich
 function miss(raw,js){if(map||paused||raw>1)return;ms.n++;ms.t+=raw;ms.js+=js;ms.l.push(raw);if(ms.t<20)return;ms.l.sort(function(a,b){return a-b});
- if(ms.zahl++<5)melde('Spiel 4: '+(ms.n/ms.t).toFixed(1)+' Bilder/s, 95 % unter '+Math.round(ms.l[Math.floor(ms.n*0.95)]*1000)+' ms, längstes '+Math.round(ms.l[ms.n-1]*1000)+' ms, Rechnen '+(ms.js/ms.n).toFixed(1)+' ms, '+units.length+' Einheiten, '+(ebenen?'Ebenen':'Fläche')+(ruhe?', Takt 30':', Takt 60')+', Schärfe '+Q.toFixed(1)+', spät '+Math.round(100*ms.l.filter(function(v){return v>0.042}).length/ms.n)+' %');ms.n=ms.t=ms.js=0;ms.l=[]}
+ if(ms.zahl++<5)melde('Spiel 5: '+(ms.n/ms.t).toFixed(1)+' Bilder/s, 95 % unter '+Math.round(ms.l[Math.floor(ms.n*0.95)]*1000)+' ms, längstes '+Math.round(ms.l[ms.n-1]*1000)+' ms, Rechnen '+(ms.js/ms.n).toFixed(1)+' ms (Boden '+(malT/ms.n).toFixed(1)+'), '+units.length+' Einheiten, '+(gl?'Kacheln':ebenen?'Ebenen':'Fläche')+(ruhe?', Takt 30':', Takt 60')+', Schärfe '+Q.toFixed(1)+', spät '+Math.round(100*ms.l.filter(function(v){return v>0.042}).length/ms.n)+' %');ms.n=ms.t=ms.js=malT=0;ms.l=[]}
 function frame(now){if(weggeraeumt)return;requestAnimationFrame(frame);if(ruhe&&now-last<29)return;var raw=(now-last)/1000,dt=Math.min(0.2,raw),js0=performance.now();last=now;probe(raw);if(ruhe){if(raw>0.2)glatt=raw;else glatt+=(raw-glatt)*0.25;dt=Math.min(0.2,glatt)}time+=dt;if(!paused&&dt>0)advance(dt*speed);var i;
  for(i=parts.length-1;i>=0;i--){parts[i].t+=dt;if(parts[i].t>parts[i].l)parts.splice(i,1)}for(i=rockets.length-1;i>=0;i--){rockets[i].t+=dt;if(rockets[i].t>2.2)rockets.splice(i,1)}
  for(i=texts.length-1;i>=0;i--){texts[i].t+=dt;if(texts[i].t>2.6)texts.splice(i,1)}
@@ -874,15 +898,16 @@ function frame(now){if(weggeraeumt)return;requestAnimationFrame(frame);if(ruhe&&
  // Läuft es zu langsam, wird die Auflösung automatisch gesenkt
  if(raw<0.5){slow+=raw;frames++;if(raw>0.042)spaet++;if(raw>0.025)holp++;if(frames>=60){
   // Hält es die 60 Bilder nicht sauber, läuft es ab jetzt gleichmäßig mit 30: Der ständige Wechsel ist das, was man als Ruckeln sieht
-  if(!ruhe&&pr.aus&&!map){holpT=holp>7?holpT+1:0;if(holpT>1){ruhe=1;glatt=0.033}}holp=0;zaeh=pr.aus&&(slow/60>0.04||ruhe&&spaet>7)?zaeh+1:0;if(zaeh>2&&Q>0.7&&!map){zaeh=0;Q=Math.max(0.7,Q-0.1);resize()}slow=0;frames=0;spaet=0}}miss(raw,performance.now()-js0)}
+  if(!ruhe&&pr.aus&&!map){holpT=holp>7?holpT+1:0;if(holpT>1){ruhe=1;glatt=0.033}}holp=0;zaeh=pr.aus&&(slow/60>0.04||ruhe&&spaet>7)?zaeh+1:0;if(gl&&zaeh>0&&MENGE>9000)MENGE*=0.75; // zu langsam: je Bild weniger Boden nachmalen
+  if(zaeh>2&&Q>0.7&&!map){zaeh=0;Q=Math.max(0.7,Q-0.1);resize()}slow=0;frames=0;spaet=0}}miss(raw,performance.now()-js0)}
 function begin(g,d){if(G&&g!==G)['joy','vor','hin','fing'].forEach(function(k){if(g[k]===undefined&&G[k]!==undefined)g[k]=G[k]});if(G&&g!==G&&g.body>0)for(var q in G.seen)if(q.indexOf(':')>0)g.seen[q]=1;if(!g.fing){g.fing=1;g.joy=0}zu=null;leis=0;setup(g,d);map=0;follow=1;cam.x=units[0].x;cam.y=units[0].y;cam.z=VW<600?1.25:1.6;bo.x=cam.x-36;bo.y=cam.y-10;$('bolle').innerHTML='<img src="'+icon('bolle')+'" alt="">';if(!G.seen)G.seen={};tip=null;$('say').className='';if(!$('lpic').innerHTML){$('lpic').innerHTML='<img src="'+icon('big')+'" alt="">';[].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.innerHTML='<img src="'+icon(TABS[b.getAttribute('data-tab')][1])+'" alt="">'+b.textContent})}clampCam();tab=null;setMode(null);unitBar();hud();save();if(!G.intro)help(true)}
 window.addEventListener('resize',function(){resize();clampCam()});
 document.addEventListener('visibilitychange',function(){if(weggeraeumt)return;if(document.hidden)save();else last=performance.now()});window.addEventListener('pagehide',function(){if(weggeraeumt)return;save();raeumen()});
 function boot(d){var o=good(d)?d:load();if(o)begin(o.g,o.d);else begin(fresh());last=performance.now();requestAnimationFrame(frame)}
-loadArt(function(){resize();var hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(function(){return pack()});
+loadArt(function(){glStart();resize();var hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(function(){return pack()});
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data)});
 /* Zugriff für Tests */
-window.MP={get ebenen(){return ebenen},setEbenen:function(e){pr.aus=1;setEbenen(e)},get pr(){return pr},get ruhe(){return ruhe},WAS:WAS,info:info,TIPS:TIPS,say:say,get chunks(){return chunks},wr:wr,WW:WW,RY:RY,T:T,mp:mp,wXY:wXY,kPick:kPick,sat:sat,get tip(){return tip},get items(){return items},get fades(){return fades},get busy(){return busy},curMission:curMission,advice:advice,get map(){return map},redraw:dirtyAll,get G(){return G},sec:sec,CN:CN,tile:tile,du:du,nx:nx,pick:pick,so:so,ringFind:ringFind,set P(v){P=v},get sel(){return sel},get bl(){return bl},get units(){return units},HOME:HOME,advance:advance,launch:launch,hopMax:hopMax,bldCost:bldCost,vehCost:vehCost,upCost:upCost,TOOLS:TOOLS,UPS:UPS,VEH:VEH,spec:spec,findAt:function(){return findAt},BLD:BLD,get met(){return met},cam:cam,count:count,pct:pctNow,dist:dist,setMode:setMode,build:build,panelClick:function(a,k){kauf(a,k)},skip:function(){dq=[];showD()},save:save,pack:pack}
+window.MP={get gl(){return !!gl},get kachelfehler(){return gl?gl.getError():0},get ebenen(){return ebenen},setEbenen:function(e){pr.aus=1;setEbenen(e)},get pr(){return pr},get ruhe(){return ruhe},WAS:WAS,info:info,TIPS:TIPS,say:say,get chunks(){return chunks},wr:wr,WW:WW,RY:RY,T:T,mp:mp,wXY:wXY,kPick:kPick,sat:sat,get tip(){return tip},get items(){return items},get fades(){return fades},get busy(){return busy},curMission:curMission,advice:advice,get map(){return map},redraw:dirtyAll,get G(){return G},sec:sec,CN:CN,tile:tile,du:du,nx:nx,pick:pick,so:so,ringFind:ringFind,set P(v){P=v},get sel(){return sel},get bl(){return bl},get units(){return units},HOME:HOME,advance:advance,launch:launch,hopMax:hopMax,bldCost:bldCost,vehCost:vehCost,upCost:upCost,TOOLS:TOOLS,UPS:UPS,VEH:VEH,spec:spec,findAt:function(){return findAt},BLD:BLD,get met(){return met},cam:cam,count:count,pct:pctNow,dist:dist,setMode:setMode,build:build,panelClick:function(a,k){kauf(a,k)},skip:function(){dq=[];showD()},save:save,pack:pack}
 })();
 </script>
 </body>
