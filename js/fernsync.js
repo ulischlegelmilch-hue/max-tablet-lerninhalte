@@ -83,6 +83,7 @@ const FernSync = (function () {
       const hatteStand = vorherIds.size > 0;
       Storage.setFernstand(stand.regeln, stand.zusatzaufgaben);
       pruefeNeueChatNachricht(stand.letzteChatVonPapa);
+      try { Ferientraining.widgetMelden(); } catch (e) { /* optional */ }
       pruefeSpielAnfrage(stand.spielAnfrage);
       try {
         // Papas Trick-Empfehlung fuer Max (Eltern-App) - der Fuchs nimmt sie fuer die Tages-Aufforderung
@@ -210,6 +211,7 @@ const FernSync = (function () {
    *  Bei ausgeschaltetem Bildschirm uebernimmt das der native Hintergrund-Poll
    *  (BackgroundPoll.kt); hat der schon geklingelt, hier nicht noch mal. */
   function pruefeSpielAnfrage(anfrage) {
+    if (App.nurLernen()) return; // Spiele sind auf dem freien Tablet eigene Apps
     if (!anfrage || !anfrage.ts) return;
     let bekannt = null;
     try { bekannt = parseInt(localStorage.getItem('spielAnfrageTs') || '', 10); } catch (e) { /* ohne Speicher */ }
@@ -311,7 +313,7 @@ const FernSync = (function () {
       try { Hinweise.nachrichtPopup(letzte && letzte.text); } catch (e) { /* Popup ist optional */ }
     }
     try { Hinweise.badgeAktualisieren(); } catch (e) { /* optional */ }
-    try { if (typeof Fuchs !== 'undefined') Fuchs.tagesImpuls(); } catch (e) { /* optional */ }
+    try { if (typeof Fuchs !== 'undefined' && !App.nurLernen()) Fuchs.tagesImpuls(); } catch (e) { /* optional */ }
   }
 
   /** Zusatzaufgaben-Karte fuers Startbild - leerer String, wenn nichts da ist,

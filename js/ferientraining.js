@@ -125,5 +125,22 @@ const Ferientraining = (function () {
       </div>`;
   }
 
-  return { liste, melde, abschluss, restAnzahl, renderListe, rueckkehrButtonHtml, anzahlErledigt, heuteFertig, pflichtKarteHtml, anzahlPunkte: () => PLAN.length };
+  // Stand fuers Android-Widget "Mein Tagesplan" (freies Tablet, 30.12.2026) - nur bei Aenderung melden
+  let widgetZuletzt = '';
+  function widgetMelden() {
+    if (typeof AndroidBridge === 'undefined' || typeof AndroidBridge.widgetStand !== 'function') return;
+    const d = new Date();
+    const datum = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const punkte = PFLICHT.filter(p => finde(p.id)).map(p => {
+      const st = stand(finde(p.id));
+      return { t: p.titel, f: !!st.fertig, n: Math.min(st.n, st.z), z: st.z };
+    });
+    const papa = Storage.getFernZusatzaufgaben().filter(a => !a.erledigt).map(a => String(a.text || ''));
+    const json = JSON.stringify({ datum, punkte, papa, chat: !!Storage.chatUngelesen() });
+    if (json === widgetZuletzt) return;
+    widgetZuletzt = json;
+    AndroidBridge.widgetStand(json);
+  }
+
+  return { widgetMelden, liste, melde, abschluss, restAnzahl, renderListe, rueckkehrButtonHtml, anzahlErledigt, heuteFertig, pflichtKarteHtml, anzahlPunkte: () => PLAN.length };
 })();

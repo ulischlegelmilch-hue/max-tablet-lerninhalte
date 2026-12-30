@@ -1,10 +1,18 @@
 const App = (function () {
   const root = () => document.getElementById('app-root');
 
+  // Freies Tablet (Galaxy Tab S6 Lite, 30.12.2026): der Lernfuchs ist eine reine Lern-App, die Spiele sind eigene Apps.
+  // Das alte Kiosk-Tablet kennt AndroidBridge.nurLernen nicht bzw. meldet false - dort bleibt alles wie bisher.
+  function nurLernen() {
+    try { return typeof AndroidBridge !== 'undefined' && typeof AndroidBridge.nurLernen === 'function' && AndroidBridge.nurLernen() === true; }
+    catch (e) { return false; }
+  }
+
   function updateTopbar() {
     const s = Storage.getState();
     document.getElementById('stat-sterne').textContent = '⭐ ' + s.sterne;
     document.getElementById('stat-level').textContent = 'Level ' + Storage.level();
+    try { Ferientraining.widgetMelden(); } catch (e) { /* optional */ }
   }
 
   // Akku-Symbol (SVG) mit Fuellstand + Prozentzahl; beim Laden gruen mit Blitz.
@@ -245,8 +253,8 @@ const App = (function () {
           ${smItem('sport', 'sport', 'Sport', 'Erwärmung lernen', "Heimatkunde.starteThemenwahl('sport')")}
           ${smItem('geschichten', 'geschichten', 'Geschichten', `${geschichtenFortschritt.fertig} von ${geschichtenFortschritt.gesamt} gelesen`, 'Geschichten.renderMenu()')}
           ${typeof Testzeit !== 'undefined' ? smItem('testzeit', 'testzeit', 'Testzeit', Testzeit.kachelText(), 'Testzeit.oeffnen()') : ''}
-          <div class="home-gruppe-titel">Spielen &amp; mehr</div>
-          ${smItem('spiele', 'spielen', 'Spiele', 'Schach, Schiffe, Mau-Mau', 'App.renderSpieleMenu()')}
+          <div class="home-gruppe-titel">${nurLernen() ? 'Mehr' : 'Spielen &amp; mehr'}</div>
+          ${nurLernen() ? '' : smItem('spiele', 'spielen', 'Spiele', 'Schach, Schiffe, Mau-Mau', 'App.renderSpieleMenu()')}
           ${DRUCKER_FUER_MAX && druckerStatus() !== null ? smItem('drucker', 'drucker', '3D-Drucker', druckerText(druckerStatus()), 'App.oeffneDrucker()') : ''}
           ${smItem('chat', 'chat', 'Chat mit Papa', ungelesen ? '🔴 Neue Nachricht!' : 'Nachricht schreiben', 'Chat.starteAnsicht()', ungelesen)}
           ${smItem('belohnung', 'geschenk', 'Belohnungen', `${Storage.getGuthaben()} ⭐ gesammelt`, 'Belohnungen.renderMenu()')}
@@ -270,7 +278,7 @@ const App = (function () {
 
           ${typeof Familie !== 'undefined' ? Familie.homeKarteHtml() : ''}
 
-          ${typeof Fuchs !== 'undefined' ? Fuchs.homeKarteHtml() : ''}
+          ${typeof Fuchs !== 'undefined' && !nurLernen() ? Fuchs.homeKarteHtml() : ''}
 
           ${typeof Grundbegriffe !== 'undefined' ? Grundbegriffe.homeKarteHtml() : ''}
         </main>
@@ -286,6 +294,7 @@ const App = (function () {
   // schlichteren .sub-card aus subMenuHtml), damit die Fortschrittsanzeige
   // je Spiel (Stufe/Siege) erhalten bleibt.
   function renderSpieleMenu() {
+    if (nurLernen()) { gotoHome(); return; }
     render(`
       <div class="back-row"><span class="back-btn" onclick="App.gotoHome()">${Icons.svg('zurueck')} Zurück</span></div>
       <div class="welcome sub-titel sub-kopf-spiele">Spiele</div>
@@ -1419,7 +1428,7 @@ const App = (function () {
     // Fuchs-Trainer: stellt sich beim ersten Start vor, sonst ggf. die Tages-Aufforderung
     setTimeout(() => {
       try {
-        if (typeof Fuchs === 'undefined') return;
+        if (typeof Fuchs === 'undefined' || nurLernen()) return;
         if (!Fuchs.startPruefung()) { Fuchs.tagesImpuls(); try { FernSync.meldeSchachTag(); } catch (e) { /* optional */ } }
       } catch (e) { /* optional */ }
     }, 2500);
@@ -1431,6 +1440,6 @@ const App = (function () {
     oeffneEinstellungen, aktualisiereRegelFormular, fuegeAusnahmeHinzu, loescheAusnahme,
     speichereTagesregeln, fortschrittWirklichZuruecksetzen, starteNeueHeimatProbe,
     fuegeBelohnungHinzu, belohnungSpeichern, belohnungLoeschen, belohnungEinloesen,
-    aktualisiereHomeFallsAktiv, istStartSichtbar, oeffneDrucker
+    aktualisiereHomeFallsAktiv, istStartSichtbar, oeffneDrucker, nurLernen
   };
 })();

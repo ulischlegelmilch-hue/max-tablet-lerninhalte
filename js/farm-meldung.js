@@ -88,6 +88,7 @@ const FarmMeldung = (function () {
     return box;
   }
   function zeige(m, imHof) {
+    try { if (!imHof && App.nurLernen()) return; } catch (e) { /* App fehlt */ }   // Hof-Farm ist dort eine eigene App
     // T4: Ohne geladene Farm fehlen Icons/Stil - einmal nachladen und dann zeigen (ohne Stil geht es notfalls auch)
     if (!FS() && typeof FarmLader !== 'undefined' && !m.stilGeladen) { m.stilGeladen = true; FarmLader.stil().then(() => zeige(m, imHof), () => zeige(m, imHof)); return; }
     const b = behaelter(imHof);
