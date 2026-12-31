@@ -110,6 +110,7 @@ const Familie = (function () {
   }
 
   function pruefeFuehrung() {
+    if (App.nurLernen()) return; // Fuchs-Einfuehrung nur auf dem Kiosk-Tablet
     try {
       if (localStorage.getItem(K_FUEHRUNG)) return;
       const c = cache();

@@ -125,22 +125,63 @@ const Ferientraining = (function () {
       </div>`;
   }
 
+  // ---- Kinoabend (Uli 31.12.2026, nur freies Tablet) ----
+  // Einer pro Woche (Mo-So), wenn der Tagesplan an KINO_ZIEL Tagen komplett geschafft ist, egal an welchen. Dienstag und
+  // Donnerstag ist Kampfsport: dann besteht der Plan nur aus einer kurzen Einheit und der Tag zaehlt trotzdem.
+  const KINO_ZIEL = 5, KINO_KEY = 'fokus_kino_v1';
+  const MINI_TAGE = { 2: ['mathe_malfolgen'], 4: ['deutsch_pflicht'] };   // Date.getDay(): 2 = Di, 4 = Do
+
+  function tagText(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function planFuer(wochentag) {
+    const mini = App.nurLernen() ? MINI_TAGE[wochentag] : null;
+    return PFLICHT.filter(p => finde(p.id) && (!mini || mini.includes(p.id)));
+  }
+  function istMiniTag() { return !!(App.nurLernen() && MINI_TAGE[new Date().getDay()]); }
+
+  /** Heutigen Tag merken, sobald alles erledigt ist. Einmal geschafft bleibt geschafft. */
+  function kinoPruefen() {
+    const plan = planFuer(new Date().getDay());
+    if (!plan.length || !plan.every(p => stand(finde(p.id)).fertig)) return;
+    const tage = kinoTage(), heute = tagText(new Date());
+    if (tage.includes(heute)) return;
+    try { localStorage.setItem(KINO_KEY, JSON.stringify(tage.concat(heute).slice(-120))); } catch (e) { /* ohne Speicher */ }
+  }
+  function kinoTage() { try { const t = JSON.parse(localStorage.getItem(KINO_KEY)); return Array.isArray(t) ? t : []; } catch (e) { return []; } }
+
+  /** { ziel, anzahl, frei, tage: [Mo..So] } der laufenden Woche */
+  function kinoStand() {
+    kinoPruefen();
+    const alle = kinoTage(), mo = new Date();
+    mo.setHours(12, 0, 0, 0); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7);
+    const tage = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(mo); d.setDate(mo.getDate() + i); return alle.includes(tagText(d)); });
+    const anzahl = tage.filter(Boolean).length;
+    return { ziel: KINO_ZIEL, anzahl, frei: anzahl >= KINO_ZIEL, tage, montag: tagText(mo) };
+  }
+
+  /** Tagesplan als Daten (LernApp zeichnet ihn selbst) */
+  function pflichtStand() {
+    return planFuer(new Date().getDay()).map(p => {
+      const st = stand(finde(p.id));
+      return { id: p.id, titel: p.titel, einheit: p.einheit, blatt: !!p.blatt, start: p.start, fertig: !!st.fertig, n: Math.min(st.n, st.z), z: st.z };
+    });
+  }
+
   // Stand fuers Android-Widget "Mein Tagesplan" (freies Tablet, 30.12.2026) - nur bei Aenderung melden
   let widgetZuletzt = '';
   function widgetMelden() {
     if (typeof AndroidBridge === 'undefined' || typeof AndroidBridge.widgetStand !== 'function') return;
-    const d = new Date();
-    const datum = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const punkte = PFLICHT.filter(p => finde(p.id)).map(p => {
+    const d = new Date(), datum = tagText(d);
+    const punkte = planFuer(d.getDay()).map(p => {
       const st = stand(finde(p.id));
       return { t: p.titel, f: !!st.fertig, n: Math.min(st.n, st.z), z: st.z };
     });
     const papa = Storage.getFernZusatzaufgaben().filter(a => !a.erledigt).map(a => String(a.text || ''));
-    const json = JSON.stringify({ datum, punkte, papa, chat: !!Storage.chatUngelesen() });
+    const json = JSON.stringify({ datum, punkte, papa, chat: false, kino: kinoStand(),
+      woche: [0, 1, 2, 3, 4, 5, 6].map(t => planFuer(t).map(p => p.titel)) });   // So..Sa: Plan fuer einen neuen Tag, bevor die App offen war
     if (json === widgetZuletzt) return;
     widgetZuletzt = json;
     AndroidBridge.widgetStand(json);
   }
 
-  return { widgetMelden, liste, melde, abschluss, restAnzahl, renderListe, rueckkehrButtonHtml, anzahlErledigt, heuteFertig, pflichtKarteHtml, anzahlPunkte: () => PLAN.length };
+  return { pflichtStand, istMiniTag, kinoStand, widgetMelden, liste, melde, abschluss, restAnzahl, renderListe, rueckkehrButtonHtml, anzahlErledigt, heuteFertig, pflichtKarteHtml, anzahlPunkte: () => PLAN.length };
 })();

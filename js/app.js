@@ -44,7 +44,7 @@ const App = (function () {
   }
 
   function updateAkkuAnzeige() {
-    if (typeof AndroidBridge === 'undefined' || !AndroidBridge.getBatteryPercent) return;
+    if (typeof AndroidBridge === 'undefined' || !AndroidBridge.getBatteryPercent || nurLernen()) return;
     const prozent = AndroidBridge.getBatteryPercent();
     const el = document.getElementById('stat-akku');
     if (prozent < 0) { el.style.display = 'none'; return; }
@@ -107,6 +107,7 @@ const App = (function () {
     }
     root().innerHTML = html;
     // Spiel-Bildschirme (Brett, Flotte, Karten, Lernpfad) bekommen die dunkle Spielbuehne
+    if (nurLernen()) { updateTopbar(); try { LernApp.nachRender(); } catch (e) { /* optional */ } return; }
     try { document.body.classList.add('spielbuehne'); /* ab 20.10.2026 ueberall dunkel */ } catch (e) { /* optional */ }
     updateTopbar();
   }
@@ -199,6 +200,7 @@ const App = (function () {
     // konsistent mit dem "Abbrechen" bei "Fortschritt zuruecksetzen" weiter
     // unten: nur ein expliziter Speichern-Klick persistiert etwas wirklich.
     regelnEntwurfAusnahmen = null;
+    if (nurLernen()) { render(LernApp.heuteHtml()); LernApp.nachRender(); istAufHomeBildschirm = true; return; }
     const streak = Storage.getTagesStreak();
     const streakText = streak.anzahl > 0
       ? `${streak.anzahl} ${streak.anzahl === 1 ? 'Tag' : 'Tage'} in Folge`
@@ -562,8 +564,8 @@ const App = (function () {
         ${fortschrittZeile('deutsch', 'Deutsch')}
         <div class="fortschritt-unterueberschrift">Mathe nach Bereich (öfter falsch steht oben)</div>
         ${matheKategorienHtml()}
-        <div class="fortschritt-unterueberschrift">Schach heute</div>
-        ${schachTagesplanHtml()}
+        ${nurLernen() ? '' : `<div class="fortschritt-unterueberschrift">Schach heute</div>
+        ${schachTagesplanHtml()}`}
       </div>
 
       <div class="welcome" style="margin-top:32px;">Fach-Tagesregeln</div>
@@ -605,6 +607,8 @@ const App = (function () {
         ${belohnungsVerlaufHtml()}
       </div>
 
+      ${typeof Schluessel !== 'undefined' ? Schluessel.einstellungenHtml() : ''}
+
       ${typeof Familie !== 'undefined' ? Familie.einstellungenHtml() : ''}
 
       <div class="welcome" style="margin-top:32px;">Fortschritt zurücksetzen</div>
@@ -621,10 +625,10 @@ const App = (function () {
         `}
       </div>
 
-      <div class="welcome" style="margin-top:32px;">Technik</div>
+      ${nurLernen() ? '' : `<div class="welcome" style="margin-top:32px;">Technik</div>
       <div class="lese-text">Leistungsprobe für das neue Weltraum-Spiel „Neue Heimat“: Das Tablet spielt etwa 1½ Minuten lang eine volle Kolonie in sechs Grafik-Einstellungen und misst, wie flüssig sie läuft. Bitte quer halten und nicht berühren. Das Ergebnis geht an den Server (Diagnose), damit das Spiel passend für dieses Tablet gebaut wird.</div>
       <div class="regel-karte"><div class="btn-primary" onclick="App.starteNeueHeimatProbe()">Leistungsprobe starten (ca. 1½ min)</div>
-        <div class="btn-primary" style="background:var(--muted);color:var(--ink);" onclick="NeueHeimatLader.oeffnen('eltern')">Neue Heimat spielen (nur hier, ${NeueHeimatLader.fortschrittText()})</div></div>
+        <div class="btn-primary" style="background:var(--muted);color:var(--ink);" onclick="NeueHeimatLader.oeffnen('eltern')">Neue Heimat spielen (nur hier, ${NeueHeimatLader.fortschrittText()})</div></div>`}
 
       ${versionInfoHtml()}
     `);
@@ -661,6 +665,13 @@ const App = (function () {
     if (typeof AndroidBridge === 'undefined') return '';
     const appVersion = AndroidBridge.getAppVersion ? AndroidBridge.getAppVersion() : '?';
     const contentVersion = AndroidBridge.getContentVersion ? AndroidBridge.getContentVersion() : '';
+    if (nurLernen()) return `
+      <div class="welcome" style="margin-top:32px;">App</div>
+      <div class="regel-karte">
+        <div class="btn-primary" onclick="AndroidBridge.sucheUpdates()">Nach Updates suchen</div>
+        <div class="btn-primary" style="background:var(--muted);color:var(--ink);" onclick="AndroidBridge.pinAendern()">Eltern-PIN ändern</div>
+        <div class="version-info">Version ${appVersion}${contentVersion ? ' · Inhalte ' + contentVersion : ''}</div>
+      </div>`;
     const wlan = AndroidBridge.openWifiSettings
       ? `<div class="btn-primary" style="margin:10px 0;" onclick="AndroidBridge.openWifiSettings()">📶 WLAN-Netz wechseln</div>`
       : '';
@@ -1416,6 +1427,7 @@ const App = (function () {
   }
 
   function init() {
+    if (nurLernen()) LernApp.start();
     document.getElementById('topbar-home').innerHTML = Icons.svg('home');
     gotoHome();
     // Testzeit (21.11.2026): lief beim Neuladen (Inhalts-Update, App-Neustart) gerade eine, geht sie sofort wieder auf

@@ -76,6 +76,7 @@ const Hinweise = (function () {
   /** grund 'aufwachen': Ton + Popup bei JEDEM Einschalten, solange Akku <= 10 % und nicht am Strom.
    *  grund 'timer': nur alle 15 Minuten (laeuft waehrend Max das Tablet benutzt). */
   function akkuPruefen(grund) {
+    if (App.nurLernen()) return; // dort zeigt Android den Akku selbst
     const p = akkuProzent();
     if (p < 0 || p > AKKU_SCHWELLE || laedt()) {
       if (popupEl && popupEl.dataset.art === 'akku') schliessePopup(); // Ladegeraet dran / wieder genug Akku

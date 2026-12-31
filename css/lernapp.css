@@ -1,0 +1,174 @@
+/* Lern-App auf dem freien Tablet (30.12.2026). Alles unter body.lernapp, das Kiosk-Tablet bleibt unveraendert.
+   Uli: "Lass das Kindliche weg, eher cool fuer einen angehenden Teenager." Vorbild sind Renn- und Trainings-Apps:
+   Asphaltgrau, Signalgelb heisst immer "Start", der Tagesplan laeuft als Sektorenleiste. body behaelt zusaetzlich die
+   Klasse spielbuehne, damit die dunklen Farben aus dunkel.css/spiele.css auch hier gelten.
+   Schriften (OFL, liegen bei): Saira Semi Condensed fuer Titel und Zahlen, Lexend fuer alles zum Lesen. */
+@font-face { font-family: 'Lexend'; src: url('../fonts/lexend.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('../fonts/saira.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+body.lernapp {
+  --font: 'Lexend', Roboto, sans-serif; --titel: 'Saira', 'Lexend', sans-serif;
+  --asphalt: #14161A; --leiste: #0C0D10; --flaeche: #1E2127; --hoch: #2B2F38; --signal: #FFD60A; --auf-signal: #14161A;
+  --bg: #14161A; --card-bg: #1E2127; --ink: #F4F5F7; --ink-soft: #A9B0BE; --border: #363B46; --muted: #2B2F38;
+  --accent: #FFD60A; --accent-dark: #FFD60A; --accent-soft: #2B2F38; --radius: 12px; --radius-sm: 10px; --shadow-sm: none; --shadow-md: none;
+  --mathe: #3D8BFF; --deutsch: #FF6B35; --heimat: #2FC46C; --musik: #4FA9E8; --sport: #FF4468; --testzeit: #8FA3BF; --geschichten: #22BBD3;
+  background: var(--bg); color: var(--ink); font-family: var(--font);
+}
+body.lernapp .intro-screen { display: none; }
+body.lernapp button { font: inherit; color: inherit; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+body.lernapp #topbar { display: none; }
+body.lernapp #app-root { position: absolute; left: 104px; right: 0; top: 0; width: auto; height: 100%; padding: 28px 36px 40px; background: var(--bg); }
+body.lernapp #app-root.lesemodus-aktiv { left: 0; padding: 0; z-index: 60; }
+
+/* ---------- Navigation ---------- */
+#la-nav { position: fixed; left: 0; top: 0; bottom: 0; width: 104px; z-index: 50; background: var(--leiste); color: #A9B0BE; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 14px; }
+body.lernapp .la-tab { width: 92px; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 500; border-radius: 12px; }
+.la-pille { position: relative; width: 60px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; transition: background .18s; }
+.la-pille svg { width: 25px; height: 25px; }
+body.lernapp .la-tab.an { color: #fff; font-weight: 650; } .la-tab.an .la-pille { background: var(--signal); color: var(--auf-signal); }
+.la-tab:active .la-pille { background: rgba(255,255,255,.18); }
+.la-punkt { position: absolute; top: 3px; right: 10px; width: 13px; height: 13px; border-radius: 50%; background: var(--signal); border: 2px solid var(--leiste); }
+body.lernapp .la-eltern { margin-top: auto; color: #7E8696; }
+
+/* ---------- Heute ---------- */
+.la-seite { max-width: 1240px; margin: 0 auto; }
+.la-gruss { margin-bottom: 22px; } .la-gruss h1 { margin: 0; font: 700 44px/1.05 var(--titel); } .la-gruss p { margin: 4px 0 0; font-size: 17px; color: var(--ink-soft); }
+.la-spalten { display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 24px; align-items: start; }
+.la-links, .la-rechts { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.la-held { background: var(--flaeche); border-radius: 14px; padding: 28px 30px 24px; }
+.la-held-oben { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.la-held h2 { margin: 0; font: 700 46px/1.05 var(--titel); letter-spacing: -.005em; } .la-held p { margin: 8px 0 22px; font-size: 18px; color: var(--ink-soft); line-height: 1.4; }
+.la-runde { font: 700 104px/.8 var(--titel); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; } .la-runde small { font-size: 46px; color: #7E8696; }
+.la-sektoren { display: flex; gap: 8px; margin: 28px 6px 0; } 
+body.lernapp .la-sektoren button { flex: 1; min-width: 0; min-height: 48px; } .la-sektoren i { display: block; height: 14px; transform: skewX(-24deg); border-radius: 2px; background: var(--hoch); overflow: hidden; } .la-sektoren i b { display: block; height: 100%; background: var(--f); }
+.la-sektoren span { display: block; margin-top: 9px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .la-sektoren .jetzt span { color: var(--ink); font-weight: 600; } .la-sektoren .jetzt i { outline: 2px solid var(--f); outline-offset: 2px; }
+body.lernapp .la-gross { display: inline-flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 38px 0 28px; border-radius: 12px; background: var(--signal); color: var(--auf-signal); font: 700 27px/1 var(--titel); }
+body.lernapp .la-gross:active { background: #FFE75C; transform: scale(.98); } .la-gross svg { width: 26px; height: 26px; }
+.la-karte { background: var(--card-bg); border-radius: 14px; padding: 22px 24px; }
+.la-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; } .la-kopf h3 { margin: 0; font: 700 26px/1.1 var(--titel); } .la-kopf span { font-size: 16px; color: var(--ink-soft); }
+.f-mathe { --f: var(--mathe); } .f-deutsch { --f: var(--deutsch); } .f-heimat { --f: var(--heimat); } .f-musik { --f: var(--musik); } .f-sport { --f: var(--sport); } .f-testzeit { --f: var(--testzeit); }
+body.lernapp .la-zeile { width: 100%; min-height: 76px; display: flex; align-items: center; gap: 16px; padding: 10px 12px; margin: 0 -12px; width: calc(100% + 24px); border-radius: 12px; }
+.la-zeile:active { background: var(--muted); }
+.la-kreis { flex: none; width: 50px; height: 50px; border-radius: 12px; background: var(--f); color: #fff; --kat-dunkel: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; } .la-kreis svg { width: 34px; height: 34px; }
+.la-zt { flex: 1; min-width: 0; } .la-zt b { display: block; font-size: 19px; font-weight: 600; } .la-zt small { display: block; margin-top: 2px; font-size: 16px; color: var(--ink-soft); }
+.la-stand { font-size: 16px; font-weight: 600; color: var(--f); display: flex; } .la-stand svg { width: 26px; height: 26px; }
+.ist-fertig .la-kreis { background: var(--hoch); color: var(--signal); } .ist-fertig .la-zt b { color: var(--ink-soft); font-weight: 500; }
+.la-papa { background: #2B2F38; } .la-papa .la-kopf { margin-bottom: 6px; }
+body.lernapp .la-nachricht { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; min-height: 60px; } .la-nachricht svg { width: 28px; height: 28px; flex: none; } .la-nachricht b { font-size: 18px; } .la-nachricht small { display: block; font-size: 17px; margin-top: 2px; line-height: 1.4; }
+.la-auftrag { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 18px; line-height: 1.35; } .la-auftrag span { flex: 1; }
+body.lernapp .la-auftrag button { background: var(--ink); color: #fff; border-radius: 14px; padding: 0 20px; min-height: 48px; font-size: 16px; font-weight: 600; }
+.la-werte { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; }
+.la-wert { display: flex; align-items: center; gap: 10px; } .la-wert svg { width: 36px; height: 36px; flex: none; } .w-stern svg { color: var(--signal); } .w-serie svg { color: var(--signal); }
+.la-wert b { display: block; font-size: 25px; font-weight: 700; line-height: 1.1; } .la-wert small { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+body.lernapp .la-ziel { grid-column: 1 / -1; font-size: 16px; } .la-ziel > span:first-child { display: block; } .la-ziel small { font-size: 15px; color: var(--ink-soft); }
+.la-balken { display: block; height: 12px; border-radius: 6px; background: var(--muted); overflow: hidden; margin: 8px 0 6px; } .la-balken i { display: block; height: 100%; border-radius: 6px; background: var(--signal); }
+body.lernapp .fam-karte, body.lernapp .gb-karte { margin: 0; max-width: none; border: 0; border-radius: 14px; background: var(--card-bg); box-shadow: none; padding: 20px 22px; color: var(--ink); }
+body.lernapp .gb-kopf small { display: none; } body.lernapp .gb-kopf { font-size: 19px; font-weight: 700; color: var(--ink); }
+body.lernapp .gb-zeile { gap: 10px; border-color: var(--border); } body.lernapp .gb-icon { display: none; } body.lernapp .gb-text b { font-size: 17px; font-weight: 600; } body.lernapp .gb-text small { font-size: 14px; color: var(--ink-soft); }
+body.lernapp .gb-balken { display: none; } body.lernapp .gb-los { background: var(--hoch); color: var(--ink); border-radius: 12px; padding: 10px 14px; font-weight: 600; }
+
+/* ---------- Lernen ---------- */
+.la-faecher { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+body.lernapp .la-fach { min-height: 236px; border-radius: 14px; padding: 24px; background: var(--flaeche); color: var(--ink); border-bottom: 5px solid var(--f) !important; display: flex; flex-direction: column; } .la-fach:active { transform: scale(.98); }
+.la-fach-bild { width: 84px; height: 84px; border-radius: 12px; background: var(--f); color: #fff; --kat-dunkel: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; margin-bottom: auto; } .la-fach-bild svg { width: 58px; height: 58px; }
+.la-fach b { font-size: 23px; font-weight: 700; letter-spacing: -.01em; margin-top: 22px; } .la-fach small { font-size: 16px; color: #A9B0BE; margin-top: 4px; line-height: 1.35; }
+
+/* ---------- Bestehende Bereiche ---------- */
+body.lernapp .back-row { max-width: 1100px; margin: 0 auto 14px; } 
+body.lernapp .back-btn { min-height: 52px; padding: 0 22px 0 16px; border-radius: 12px; background: var(--card-bg); border: 0; box-shadow: none; font-size: 17px; font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 8px; } body.lernapp .back-btn svg { width: 22px; height: 22px; }
+body.lernapp .welcome { font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); text-align: left; max-width: 1100px; margin: 0 auto 18px; }
+body.lernapp .lese-text { font-size: 18px; line-height: 1.55; }
+body.lernapp .sub-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+body.lernapp .sub-card { min-height: 96px; border: 0; border-radius: 14px; background: var(--card-bg); box-shadow: none; padding: 16px 20px; display: flex; align-items: center; gap: 16px; } body.lernapp .sub-card:active { transform: scale(.985); }
+body.lernapp .sub-label { font-size: 19px; font-weight: 600; color: var(--ink); text-align: left; } body.lernapp .sub-stand { display: block; font-size: 15px; font-weight: 400; color: var(--ink-soft); margin-top: 3px; }
+body.lernapp .sub-icon { width: 60px; height: 60px; flex: none; border-radius: 12px; color: #fff; background: var(--sa, var(--signal)); --kat-dunkel: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; } body.lernapp .sub-icon svg { width: 40px; height: 40px; }
+body.lernapp .sub-akzent-mathe { --sa: var(--mathe); } body.lernapp .sub-akzent-deutsch { --sa: var(--deutsch); } body.lernapp .sub-akzent-heimat { --sa: var(--heimat); } body.lernapp .sub-akzent-musik { --sa: var(--musik); } body.lernapp .sub-akzent-sport { --sa: var(--sport); } body.lernapp .sub-akzent-geschichten { --sa: var(--geschichten); }
+body.lernapp .btn-primary { min-height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--signal); color: var(--auf-signal); font-size: 19px; font-weight: 700; box-shadow: none; }
+body.lernapp .quiz-wrap { max-width: 900px; margin: 0 auto; }
+body.lernapp .progress-row { font-size: 17px; font-weight: 600; color: var(--ink-soft); }
+body.lernapp .frage-card { border: 0; border-radius: 14px; background: var(--card-bg); box-shadow: none; padding: 32px; }
+body.lernapp .frage-text { font-size: 26px; font-weight: 600; line-height: 1.4; }
+body.lernapp .story-card, body.lernapp .belohnung-karte, body.lernapp .regel-karte, body.lernapp .result-card { border: 0; border-radius: 14px; box-shadow: none; background: var(--card-bg); }
+
+#la-update { position: fixed; z-index: 90; left: 128px; right: 24px; bottom: 20px; max-width: 760px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 14px 12px 24px; display: flex; align-items: center; gap: 10px; font-size: 18px; } #la-update span { flex: 1; }
+body.lernapp #la-update button { min-height: 48px; padding: 0 22px; border-radius: 14px; background: var(--signal); color: var(--auf-signal); font-weight: 700; } body.lernapp #la-update .spaeter { background: none; color: #A9B0BE; font-weight: 500; }
+
+/* ---------- Hochformat: Navigation unten ---------- */
+@media (max-width: 960px) {
+  body.lernapp #app-root { left: 0; height: calc(100% - 88px) !important; padding: 24px; }
+  body.lernapp #app-root.lesemodus-aktiv { height: 100% !important; padding: 0; }
+  #la-nav { top: auto; right: 0; width: auto; height: 88px; flex-direction: row; justify-content: space-around; padding: 0 12px; } .la-logo { display: none; } body.lernapp .la-eltern { margin: 0; }
+  .la-spalten { grid-template-columns: 1fr; } .la-faecher { grid-template-columns: repeat(2, 1fr); }
+  #la-update { left: 24px; bottom: 104px; }
+}
+@media (prefers-reduced-motion: reduce) { body.lernapp * { transition: none !important; animation: none !important; } }
+
+/* ---------- Aufgaben ---------- */
+body.lernapp .progress-row { max-width: 900px; margin: 0 auto 14px; } body.lernapp .progress-row span:last-child { text-transform: none; }
+body.lernapp .optionen { gap: 14px; margin-top: 28px; }
+body.lernapp .option-btn { min-height: 76px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border); border-radius: 12px; background: var(--flaeche); font-size: 21px; font-weight: 600; }
+body.lernapp .option-btn:active { background: var(--accent-soft); border-color: var(--signal); }
+body.lernapp .option-btn.richtig { background: #123D25; border-color: #2FC46C; color: #8CF0B4; } body.lernapp .option-btn.falsch { background: #4A1722; border-color: #FF4468; color: #FFB3C0; }
+body.lernapp .zahl-anzeige { min-height: 84px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border); border-radius: 12px; background: var(--flaeche); font-size: 38px; font-weight: 700; margin-bottom: 0; }
+body.lernapp .keypad { gap: 12px; max-width: none; margin: 0; }
+body.lernapp .key-btn { min-height: 70px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--muted); color: var(--ink); font-size: 27px; font-weight: 600; } body.lernapp .key-btn:active { background: #3D424D; }
+body.lernapp .key-btn.ok { background: var(--signal); color: var(--auf-signal); font-weight: 700; } body.lernapp .keypad .key-btn.ok { grid-column: auto; } body.lernapp .key-btn.del { background: #363B46; color: var(--ink); }
+body.lernapp .text-eingabe-feld { min-height: 72px; border: 2px solid var(--border); border-radius: 12px; font: 600 24px var(--font); color: var(--ink); } body.lernapp .text-eingabe-feld:focus { outline: 3px solid var(--signal); outline-offset: 1px; }
+body.lernapp .text-eingabe-zeile .key-btn.ok { min-width: 110px; }
+body.lernapp .btn-hilfe { min-height: 56px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; padding: 0 26px; background: var(--hoch); color: var(--ink); font-size: 16px; font-weight: 600; }
+body.lernapp .hilfe-box { border: 0; border-radius: 12px; background: #2B2F38; color: var(--ink); font-size: 18px; line-height: 1.5; }
+body.lernapp .hilfe-bereich { text-align: center; } body.lernapp .hilfe-box { text-align: left; }
+body.lernapp .feedback { font-size: 20px; font-weight: 600; }
+/* Quer: Aufgabe links, Tastenfeld rechts - so bleibt alles ohne Scrollen sichtbar */
+@media (min-width: 1000px) {
+  body.lernapp .quiz-wrap:has(.keypad) { max-width: 1100px; } body.lernapp .quiz-wrap:has(.keypad) .progress-row { max-width: none; }
+  body.lernapp .frage-card:has(.keypad) { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto 1fr; column-gap: 40px; min-height: 440px; }
+  body.lernapp .frage-card:has(.keypad) > * { grid-column: 1; } body.lernapp .frage-card:has(.keypad) > .keypad { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+}
+
+/* ---------- Karteikarten ---------- */
+body.lernapp .karteikarte { width: 100%; max-width: 680px; height: 390px; margin-left: auto; margin-right: auto; }
+body.lernapp .karteikarte-seite { border: 0; border-radius: 14px; background: var(--flaeche); box-shadow: 0 6px 0 #0C0D10; padding: 28px; } body.lernapp .karteikarte-hinten { background: #2B2F38; box-shadow: 0 6px 0 #0C0D10; }
+body.lernapp .karteikarte-frage { font-size: 84px; letter-spacing: -.02em; } body.lernapp .karteikarte-ergebnis { font-size: 100px; color: var(--ink); }
+body.lernapp .lernkarte-text { font-size: 27px; line-height: 1.4; } body.lernapp .karteikarte-hinweis { font-size: 17px; text-align: center; }
+body.lernapp .karteikarte-bewertung { max-width: 680px; gap: 16px; margin-top: 26px; }
+body.lernapp .btn-bewertung { min-height: 72px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; font-size: 19px; font-weight: 700; } body.lernapp .btn-bewertung.btn-richtig { background: #2FC46C; color: #08210F; } body.lernapp .btn-bewertung.btn-falsch { background: var(--hoch); color: #FFB3C0; }
+
+/* ---------- Abschreiben, Buecher, Belohnungen, Chat, Ergebnis ---------- */
+body.lernapp .lese-text { background: none; border: 0; padding: 0; max-width: 1100px; margin: 0 auto 20px; color: #A9B0BE; }
+body.lernapp .ab-karte { border: 0; border-radius: 12px; background: var(--flaeche); box-shadow: none; max-width: 900px; padding: 32px; } body.lernapp .ab-gross { font-size: 32px; } body.lernapp .ab-schritte, body.lernapp .ab-schritte-kopf, body.lernapp .ab-hinweis { max-width: 900px; font-size: 18px; line-height: 1.6; }
+body.lernapp .story-grid { max-width: 1100px; margin: 0 auto; gap: 22px; justify-content: start; } body.lernapp .story-card { padding: 14px 14px 18px; } body.lernapp .story-buch-cover { border-radius: 12px; } body.lernapp .story-card .story-titel { font-size: 18px; }
+body.lernapp .belohnung-liste { max-width: 1100px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; } body.lernapp .belohnung-karte { padding: 26px; } body.lernapp .belohnung-name { font-size: 23px; } body.lernapp .belohnung-balken { height: 16px; } body.lernapp .belohnung-balken-fuellung { background: var(--signal); } body.lernapp .belohnung-status { font-size: 16px; font-weight: 500; } body.lernapp .belohnung-erreicht { background: #2B2F38; }
+body.lernapp .chat-liste, body.lernapp .chat-eingabe-zeile { max-width: 900px; margin-left: auto; margin-right: auto; } body.lernapp .chat-blase { border: 0; border-radius: 14px; padding: 14px 18px; font-size: 18px; line-height: 1.45; } body.lernapp .chat-blase-eigene { background: var(--signal); color: #fff; } body.lernapp .chat-blase-fremd { background: var(--flaeche); color: var(--ink); } body.lernapp .chat-blase-eigene .chat-blase-zeit { color: #A9B0BE; }
+body.lernapp .chat-eingabe { min-height: 60px; border: 2px solid var(--border); border-radius: 12px; padding: 0 24px; font: 500 18px var(--font); color: var(--ink); background: var(--flaeche); } body.lernapp .chat-senden-btn { min-height: 60px; display: flex; align-items: center; padding: 0 28px; border-radius: 12px; background: var(--signal); color: var(--auf-signal); font-size: 18px; font-weight: 700; }
+body.lernapp .result-card { max-width: 640px; padding: 44px 40px; } body.lernapp .result-title { font-size: 34px; letter-spacing: -.02em; } body.lernapp .result-sterne { font-size: 20px; color: var(--signal); }
+body.lernapp .result-card .btn-primary { margin: 12px 0 0; }
+body.lernapp .regel-karte { max-width: 1100px; margin: 0 auto 16px; padding: 24px 28px; font-size: 16px; } body.lernapp .kategorie-zeile, body.lernapp .fortschritt-zeile { font-size: 16px; } body.lernapp .fortschritt-unterueberschrift { text-transform: none; letter-spacing: 0; font-size: 17px; color: var(--ink); } body.lernapp .regel-input { min-height: 48px; font: 500 16px var(--font); border-radius: 14px; }
+body.lernapp .regel-karte .btn-primary { margin-top: 12px; padding: 0 26px; font-size: 17px; min-height: 54px; }
+body.lernapp .mz-blatt, body.lernapp .mz-vorbild, body.lernapp .ts-bild { border: 0; border-radius: 14px; background: var(--flaeche); box-shadow: none; } body.lernapp .mz-klein { min-height: 54px; border: 0; border-radius: 12px; background: var(--flaeche); font-size: 16px; } body.lernapp .mz-tipp { font-size: 16px; }
+@media (max-width: 960px) { body.lernapp .sub-grid, body.lernapp .belohnung-liste { grid-template-columns: 1fr; } }
+@media (max-width: 999px) { body.lernapp .keypad { margin-top: 18px; } }
+
+/* ---------- Dunkle Ergaenzungen zu dunkel.css ---------- */
+body.lernapp .la-kreis, body.lernapp .la-fach-bild, body.lernapp .sub-icon { color: #14161A; --kat-dunkel: rgba(255,255,255,.55); }
+body.lernapp .la-fach b { font: 700 31px/1.05 var(--titel); } body.lernapp .la-wert b { font: 700 38px/1 var(--titel); } body.lernapp .welcome { font: 700 40px/1.05 var(--titel); }
+body.lernapp .sub-titel::after, body.lernapp .sub-card::before, body.lernapp .sub-icon::after, body.lernapp .result-emoji { display: none; }
+body.lernapp .sub-akzent-spiele, body.lernapp .sub-akzent-belohnung { --sa: var(--signal); }
+body.lernapp .sub-card.sub-empfohlen { box-shadow: inset 0 0 0 2px var(--signal); }
+body.lernapp .frage-text { color: var(--ink); } body.lernapp .karteikarte-frage, body.lernapp .karteikarte-ergebnis { font-family: var(--titel); color: var(--ink); } body.lernapp .karteikarte-hinten { box-shadow: 0 6px 0 var(--leiste), inset 0 0 0 2px var(--signal); }
+body.lernapp .btn-primary { border: 0; text-shadow: none; border-radius: 12px; font: 700 23px/1 var(--titel); color: var(--auf-signal); } body.lernapp .result-title { font: 700 48px/1.05 var(--titel); color: var(--ink); }
+body.lernapp .result-card .btn-primary + .btn-primary { background: var(--hoch) !important; color: var(--ink) !important; }
+body.lernapp .key-btn { font-family: var(--titel); font-size: 32px; } body.lernapp .zahl-anzeige { font-family: var(--titel); font-size: 46px; color: var(--ink); }
+body.lernapp .key-btn.ok, body.lernapp .key-btn.del { box-shadow: none; } body.lernapp .key-btn { box-shadow: none; }
+body.lernapp .feedback.ok { color: #8CF0B4; } body.lernapp .feedback.nok { color: #FFB3C0; } body.lernapp .btn-hilfe { color: var(--ink); } body.lernapp .hilfe-box { color: var(--ink); }
+body.lernapp .chat-blase-eigene { background: var(--signal); color: var(--auf-signal); } body.lernapp .chat-blase-eigene .chat-blase-zeit { color: #5A4D00; } body.lernapp .chat-eingabe::placeholder { color: #8B93A3; }
+body.lernapp .la-auftrag button { background: var(--signal); color: var(--auf-signal); } body.lernapp .la-stand { color: var(--ink-soft); }
+body.lernapp .story-card, body.lernapp .belohnung-karte, body.lernapp .result-card, body.lernapp .frage-card, body.lernapp .sub-card, body.lernapp .option-btn { background: var(--flaeche); } body.lernapp .option-btn { background: var(--hoch); border-color: transparent; color: var(--ink); }
+body.lernapp .belohnung-erreicht { box-shadow: inset 0 0 0 2px var(--signal); }
+body.lernapp .gb-text b { color: var(--ink); } body.lernapp #la-update { background: var(--hoch); color: var(--ink); }
+body.lernapp .regel-input, body.lernapp .regel-woche-zelle { background: var(--hoch); color: var(--ink); border-color: var(--border); color-scheme: dark; }
+body.lernapp .ist-fertig .la-kreis { background: #123D25; color: #2FC46C; }
+
+/* ---------- Kinoabend: Woche ---------- */
+.la-woche { display: flex; gap: 6px; margin: 4px 5px 0; } .la-woche div { flex: 1; font-size: 14px; color: var(--ink-soft); text-align: center; } .la-woche i { display: block; height: 26px; margin-bottom: 7px; transform: skewX(-20deg); border-radius: 3px; background: var(--hoch); }
+.la-woche .an i { background: var(--signal); } .la-woche .an { color: var(--ink); } .la-woche .heute { color: var(--ink); font-weight: 600; } .la-woche .heute:not(.an) i { box-shadow: inset 0 0 0 2px var(--signal); }
+.la-kino p { margin: 14px 0 0; font-size: 16px; color: var(--ink-soft); } .la-kino.frei p { color: var(--signal); font-weight: 600; }

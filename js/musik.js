@@ -361,7 +361,7 @@ const Musik = (function () {
     };
     c.onpointerup = c.onpointercancel = c.onpointerleave = () => { blatt.aktiv = null; };
   }
-  function stift() { const x = blatt.ctx; x.strokeStyle = '#F3F1EA'; x.fillStyle = '#F3F1EA'; x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; }
+  function stift() { const x = blatt.ctx; x.strokeStyle = x.fillStyle = '#F3F1EA'; x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; }
   function linie(p, q) { const x = blatt.ctx; stift(); x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); }
   function maleStrich(s) {
     const x = blatt.ctx; stift();

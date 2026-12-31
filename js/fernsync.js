@@ -73,6 +73,20 @@ const FernSync = (function () {
     } catch (e) { return false; }
   }
 
+  // Kleine Meldung ohne Warteschlange (Stand kommt beim naechsten Mal wieder mit)
+  function sende(pfad, daten) {
+    return fetchMitTimeout(BACKEND_URL + pfad, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) }).then(r => r.ok, () => false);
+  }
+  // Kinoabend-Woche fuer die Eltern-App, nur bei Aenderung (31.12.2026)
+  let kinoGemeldet = '';
+  function meldeKino() {
+    try {
+      const k = Ferientraining.kinoStand(), t = JSON.stringify({ ziel: k.ziel, montag: k.montag, tage: k.tage });
+      if (t === kinoGemeldet) return;
+      sende('/api/kino', JSON.parse(t)).then(ok => { if (ok) kinoGemeldet = t; });
+    } catch (e) { /* optional */ }
+  }
+
   async function pollEinmal() {
     if (!BACKEND_URL) return true;
     try {
@@ -102,6 +116,12 @@ const FernSync = (function () {
       // sendeOffeneLernsetMeldungen).
       sendeOffeneLernsetMeldungen();
       meldeDiagnose();
+      if (App.nurLernen && App.nurLernen()) {
+        meldeKino();
+        PapaStapel.pruefe(stand.stapelTs, async pfad => { const a = await fetchMitTimeout(BACKEND_URL + pfad); if (!a.ok) throw new Error(a.status); return a.json(); })
+          .then(neu => { if (neu && neu.length) zeigeBanner('Neue Karten von Papa: ' + neu[0].titel, () => PapaStapel.starte(neu[0].id), 30000); if (neu) App.aktualisiereHomeFallsAktiv(); })
+          .catch(() => { /* naechster Poll */ });
+      }
       // Storage hat sich gerade veraendert (Zusatzaufgaben und/oder Chat-
       // Ungelesen-Status) - falls Max GERADE auf dem Startbildschirm sitzt,
       // muss der neu gerendert werden, sonst bleibt z.B. das Chat-Badge trotz
@@ -177,6 +197,7 @@ const FernSync = (function () {
   }
 
   function aktualisiereChatBannerOhneFang() {
+    if (App.nurLernen()) return;
     const letzte = Storage.getLetzteChatVonPapa();
     const ungelesen = Storage.chatUngelesen();
     // Auf der Startseite zeigt die grosse Karte "Papa hat dir geschrieben!" (app.js
@@ -197,7 +218,7 @@ const FernSync = (function () {
    *  Installation/Reset (kein bekannter Vorstand) bewusst KEIN Ton, sonst
    *  wuerde jede App-Neuinstallation fuer eine laengst alte Nachricht toenen. */
   function pruefeNeueChatNachricht(letzte) {
-    if (!letzte) return;
+    if (!letzte || App.nurLernen()) return; // auf dem freien Tablet ist der Chat eine eigene App
     const bekannt = Storage.getLetzteChatVonPapa();
     const istNeu = bekannt && (letzte.ts || 0) > (bekannt.ts || 0);
     Storage.setLetzteChatVonPapa(letzte);
@@ -306,7 +327,7 @@ const FernSync = (function () {
     await poll();
     aktualisiereChatBanner();
     const letzte = Storage.getLetzteChatVonPapa();
-    const ungelesen = Storage.chatUngelesen();
+    const ungelesen = !App.nurLernen() && Storage.chatUngelesen();
     if (ungelesen && Date.now() - letzterAufwachTon > 20000) {
       letzterAufwachTon = Date.now();
       spieleBenachrichtigungston();
@@ -522,5 +543,5 @@ const FernSync = (function () {
     }
   }
 
-  return { init, poll, beiAufwachen, zusatzaufgabenHtml, meldeZeilen, meldeErledigt, meldeSchachPlan, meldeSchachTag, meldeLernsetErledigt, speichereRegeln, holeRegelnFrisch };
+  return { init, poll, beiAufwachen, zusatzaufgabenHtml, sende, meldeZeilen, meldeErledigt, meldeSchachPlan, meldeSchachTag, meldeLernsetErledigt, speichereRegeln, holeRegelnFrisch };
 })();

@@ -9,7 +9,8 @@
 const Belohnungen = (function () {
   function renderMenu() {
     const guthaben = Storage.getGuthaben();
-    const liste = Storage.getBelohnungen();
+    // Freies Tablet: der Kinoabend wird ueber geschaffte Tage verdient (Ferientraining.kinoStand), nicht ueber Punkte
+    const liste = Storage.getBelohnungen().filter(b => !(App.nurLernen() && b.id === 'filmabend'));
 
     const kartenHtml = liste.map(b => {
       const erreicht = guthaben >= b.kosten;
